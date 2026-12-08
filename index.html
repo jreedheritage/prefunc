@@ -23,7 +23,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-.noai .ai,.noai .photos{display:none!important}.noai .ubody{grid-template-columns:minmax(0,1fr)!important}
+.noai .ai{display:none!important}.thumb .wait{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:11px;color:var(--mute);background:#0001;text-align:center}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",Barlow,Arial,sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3.5vw,44px) max(4vw,14px) 120px}
@@ -254,24 +254,44 @@ function banner(m){const b=$('#banner');b.innerHTML='';if(!m)return;const d=docu
 function syncEmpty(){const n=units.length;$('#drop').classList.toggle('compact',!!n);$('#plateH').textContent=n?'Open another unit':'Open a unit'}
 
 /* ---------- persistence ---------- */
-const KEEP=['id','src','tag','head','vals','by','check','notes','ai','transcript','hint','status','conf','why','shut','ft','ht','nt','updatedAt','updatedBy'];
+const KEEP=['id','src','tag','head','vals','by','check','notes','ai','transcript','hint','status','conf','why','shut','ft','ht','nt','updatedAt','updatedBy','ph','hnt','ait','fc'];
 const RECS=store.get('pf2-recs',{});
 const recKey=u=>u.src&&u.src.kind==='job'?'job/'+u.src.tag:'';
 const J=v=>JSON.stringify(v??null);
-function snap(u){u._snap={vals:JSON.parse(J(u.vals||{})),head:JSON.parse(J(u.head||{})),notes:u.notes||''}}
+function snap(u){u._snap={vals:JSON.parse(J(u.vals||{})),head:JSON.parse(J(u.head||{})),notes:u.notes||'',hint:u.hint||''}}
 function stamp(u){/* field-level timestamps: whatever changed since the last snapshot gets "now" */
   if(!u._snap){snap(u);return}const now=Date.now(),me=proj.by||'';let ch=false;
   u.ft=u.ft||{};u.ht=u.ht||{};
   for(const k of new Set([...Object.keys(u.vals||{}),...Object.keys(u._snap.vals)]))if(J(u.vals[k])!==J(u._snap.vals[k])){u.ft[k]=now;ch=true}
   for(const k of new Set([...Object.keys(u.head||{}),...Object.keys(u._snap.head)]))if(J(u.head[k])!==J(u._snap.head[k])){u.ht[k]=now;ch=true}
   if((u.notes||'')!==u._snap.notes){u.nt=now;ch=true}
+  if((u.hint||'')!==(u._snap.hint||'')){u.hnt=now;ch=true}
   if(ch){u.updatedAt=now;u.updatedBy=me}snap(u)}
-function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0])}}
+function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0]),ph:u.ph||[],hint:u.hint||'',hnt:u.hnt||0,ai:u.ai||'',ait:u.ait||0,fc:u.fc||{},ask:askFor(u)||old?.ask||null}}
+/* field catalog the daily Claude reader uses to fill values from synced photos */
+function askFor(u){if(!u.M||!(u.ph||[]).some(p=>!p.x))return null;
+  return {form:u.M.model.title,sections:u.M.model.sections.filter(s=>s.ai||s.plate).map(s=>({id:s.id,title:s.title,motor:!!s.motor,fields:s.rows.flatMap(r=>[r.f,...(r.cells||[])]).filter(f=>f&&f.id&&!f.check).map(f=>({id:f.id,label:f.label,tpl:f.tpl||'',nb:f.nb||0,opts:f.opts||null}))})).filter(s=>s.fields.length)}}
 function flushSave(){clearTimeout(saveT);for(const u of units){stamp(u);const k=recKey(u);if(k&&(u.updatedAt||RECS[k]))RECS[k]=toRec(u)}
   store.set('pf2-recs',RECS);
   store.set('pf2-units',units.map(u=>{const o={};for(const k of KEEP)o[k]=u[k];o.check=[...u.check];o.by=[...u.by];if(BUSY.includes(o.status))o.status='stopped';return o}))}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{flushSave();typeof syncUI==='function'&&syncUI()},500)}
-function hydrate(u,r){Object.assign(u,{head:r.head||{},ht:r.ht||{},vals:r.vals||{},ft:r.ft||{},notes:r.notes||'',nt:r.nt||0,check:new Set(r.check||[]),by:new Set(Object.keys(r.vals||{})),updatedAt:r.updatedAt||0,updatedBy:r.updatedBy||''});snap(u)}
+function hydrate(u,r){Object.assign(u,{head:r.head||{},ht:r.ht||{},vals:r.vals||{},ft:r.ft||{},notes:r.notes||'',nt:r.nt||0,check:new Set(r.check||[]),by:new Set(Object.keys(r.vals||{})),updatedAt:r.updatedAt||0,updatedBy:r.updatedBy||'',ph:r.ph||[],hint:r.hint||'',hnt:r.hnt||0,ai:r.ai||'',ait:r.ait||0,fc:r.fc||{}});snap(u);if(SA)rebuildPhotos(u)}
+/* ---------- photo store (standalone): shrunk JPEGs in IndexedDB until synced ---------- */
+const SA=!window.claude;let _db=null;
+function idb(){return _db||(_db=new Promise((res,rej)=>{const q=indexedDB.open('pf-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('p',mode);const r=fn(tx.objectStore('p'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+const idbPut=(id,b)=>idbDo('readwrite',st=>st.put(b,id)).catch(()=>{});
+const idbGet=id=>idbDo('readonly',st=>st.get(id)).catch(()=>null);
+function shrink(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f);const im=new Image();im.onload=()=>{const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('jpeg')),'image/jpeg',.8)};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode'))};im.src=url})}
+const newPid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+async function rebuildPhotos(u){const live=(u.ph||[]).filter(p=>!p.x);const old=Object.fromEntries((u.photos||[]).filter(p=>p.id).map(p=>[p.id,p]));
+  const out=[];for(const m of live){let o=old[m.id];if(!o||!o.url){const b=await idbGet(m.id);o={id:m.id,sec:m.sec||'',name:m.id,file:b||null,url:b?URL.createObjectURL(b):''}}else o.sec=m.sec||'';out.push(o)}
+  for(const p of u.photos||[])if(p.id&&!live.some(m=>m.id===p.id)&&p.url)URL.revokeObjectURL(p.url);
+  u.photos=out;if(u.el)renderUnit(u)}
+async function addPhotosSA(u,fs,sec){let n=0;for(const f of fs){try{const b=await shrink(f);const id=newPid(),now=Date.now();await idbPut(id,b);
+    (u.ph=u.ph||[]).push({id,sec:sec||'',at:now,by:proj.by||'',t:now});u.photos.push({id,sec:sec||'',name:f.name||'photo',file:b,url:URL.createObjectURL(b)});n++}
+    catch(e){toast(`Couldn't open "${f.name||'photo'}". Use a JPEG or PNG photo.`)}}
+  if(n){u.updatedAt=Date.now();u.updatedBy=proj.by||''}renderUnit(u);save();if(n)toast(`${n} photo${n===1?'':'s'} saved. Tap Sync with team to send.`)}
 
 /* ---------- forms ---------- */
 function srcKey(s){return s?s.kind+':'+(s.kind==='job'?s.tag:s.id):''}
@@ -329,7 +349,7 @@ function newUnit(fs){
   const u={id:'u'+(++uid)+'-'+Date.now().toString(36),src:null,tag:'',head:{},vals:{},by:new Set(),check:new Set(),notes:'',ai:'',transcript:null,hint:'',
     photos:fs.map(f=>photoObj(f)),status:fs.length?'queued':'manual',err:'',conf:'',why:'',shut:false,el:null,ctl:null,M:null,secBusy:{}};
   snap(u);units.unshift(u);const el=document.createElement('article');el.className='unit';el.dataset.u=u.id;u.el=el;$('#units').prepend(el);syncEmpty();save();return u}
-function addPhotos(u,fs,sec){const ps=fs.map(f=>photoObj(f,sec));u.photos.push(...ps);u.restored=false;
+function addPhotos(u,fs,sec){if(SA)return addPhotosSA(u,fs,sec);const ps=fs.map(f=>photoObj(f,sec));u.photos.push(...ps);u.restored=false;
   if(sec){renderUnit(u);readSection(u,sec);return}
   if(!aiOff)queueRead(u,true);else renderUnit(u)}
 async function loadUnit(u){u.M=null;renderUnit(u);if(!u.src)return;
@@ -497,9 +517,9 @@ function secHTML(u,s){
     return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(titleCase(s.title))}</h3><span class="cnt">${free} lines</span></summary>${how(NOTES_HELP)}${old.length?`<div class="oldnotes">${old.map(esc).join('<br>')}</div>`:''}<textarea data-notes="1" aria-label="Notes" placeholder="One line per note">${esc(u.notes)}</textarea></details>`}
   const [d,t]=secCount(u,s);const ph=u.photos.map((p,i)=>[p,i]).filter(([p])=>p.sec===s.id);const busy=u.secBusy[s.id];
   const tools=s.kind==='check'?`<button type="button" class="btn ghost xs" data-bulk="YES" data-s="${s.id}">All YES</button><button type="button" class="btn ghost xs" data-bulk="NA" data-s="${s.id}">All NA</button>`:'';
-  const cam=s.plate?`<button type="button" class="btn ai ${s.motor?'':'ghost '}xs" data-secphoto="${s.id}">${s.motor?'Motor photo':'Plate photo'}</button>`:'';
+  const cam=s.plate?`<button type="button" class="btn cam ${s.motor?'':'ghost '}xs" data-secphoto="${s.id}">${s.motor?'Motor photo':'Plate photo'}</button>`:'';
   return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(s.title)}</h3><span class="cnt${d===t?' done':''}">${d}/${t}</span>${tools}${cam}
-    ${ph.length||busy?`<div class="secph">${ph.map(([p,i])=>`<div class="thumb" role="button" tabindex="0" data-view="${i}"><img src="${esc(p.url)}" alt="Photo for ${esc(s.title)}"><button class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')}${busy?'<span class="status busy"><span class="spin"></span>Reading…</span>':''}</div>`:''}</summary>
+    ${ph.length||busy?`<div class="secph">${ph.map(([p,i])=>`<div class="thumb" role="button" tabindex="0" data-view="${i}">${p.url?`<img src="${esc(p.url)}" alt="Photo for ${esc(s.title)}">`:'<span class="wait">Syncs on next tap</span>'}<button class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')}${busy?'<span class="status busy"><span class="spin"></span>Reading…</span>':''}</div>`:''}</summary>
     ${s.rows.map(r=>rowHTML(u,s,r)).join('')}</details>`}
 function renderUnit(u){
   const el=u.el;if(!el)return;const M=u.M?.model;const job=u.src?.kind==='job';const it=job?TAGS[u.src.tag]:null;
@@ -514,8 +534,8 @@ function renderUnit(u){
   const flags=(it?.flags||[]).map(f=>`<div class="flag"><b>Check at the walk:</b> ${esc(f.action||f.issue)}</div>`).join('');
   const meta=M?M.header.filter(h=>['location','control','fixture'].includes(h.key)).map(h=>`<label class="f">${esc(titleCase(h.label))}<input type="text" data-h="${h.key}" value="${esc(u.head[h.key]??h.text)}"></label>`).join(''):'';
   const gp=u.photos.map((p,i)=>[p,i]).filter(([p])=>!p.sec);
-  const thumbs=gp.length?`<div class="grid2">${gp.map(([p,i],n)=>`<div class="thumb" role="button" tabindex="0" data-view="${i}" aria-label="View photo ${n+1}"><img src="${esc(p.url)}" alt=""><span>${n+1}</span><button class="x" data-rm="${i}" aria-label="Remove photo ${n+1}">×</button></div>`).join('')}</div>`
-    :`<div class="nophoto">${u.restored?'Photos aren\'t kept after the page reloads; values are.':'Unit photos: nameplate, tag, filters, belts. Claude reads them into the form.'}</div>`;
+  const thumbs=gp.length?`<div class="grid2">${gp.map(([p,i],n)=>`<div class="thumb" role="button" tabindex="0" data-view="${i}" aria-label="View photo ${n+1}">${p.url?`<img src="${esc(p.url)}" alt="">`:'<span class="wait">Syncs on next tap</span>'}<span>${n+1}</span><button class="x" data-rm="${i}" aria-label="Remove photo ${n+1}">×</button></div>`).join('')}</div>`
+    :`<div class="nophoto">${SA?'Unit photos: nameplate, tag, filters, belts. Sync sends them to the team, and Claude reads them into the form every day at 2 PM.':u.restored?'Photos aren\'t kept after the page reloads; values are.':'Unit photos: nameplate, tag, filters, belts. Claude reads them into the form.'}</div>`;
   const body=!M?(u.src?`<p class="empty">${u.err?esc(u.err):'Loading the form…'}</p>`:`<p class="empty">${u.status==='pickform'?(proj.mode==='job'?'Type the tag above to open its binder sheet.':'Choose the form above.'):'Choose the form above to see its fields.'}</p>`)
     :`<div class="meta">${meta}</div>${M.sections.map(s=>secHTML(u,s)).join('')}`;
   el.innerHTML=`${head}${flags}
@@ -558,7 +578,7 @@ $('#units').addEventListener('change',e=>{const t=e.target,u=U(t);if(!u)return;
 $('#units').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sec'))return;const u=U(d);if(!u)return;u.closed=u.closed||new Set();d.open?u.closed.delete(d.dataset.sec):u.closed.add(d.dataset.sec)},true);
 $('#units').addEventListener('click',async e=>{const t=e.target.closest('button,[data-view]');if(!t)return;const u=U(t);if(!u)return;
   if(t.closest('summary')&&t.tagName==='BUTTON')e.preventDefault();
-  if(t.dataset.rm!==undefined){e.stopPropagation();e.preventDefault();const p=u.photos.splice(+t.dataset.rm,1)[0];if(p)URL.revokeObjectURL(p.url);renderUnit(u);return}
+  if(t.dataset.rm!==undefined){e.stopPropagation();e.preventDefault();const p=u.photos.splice(+t.dataset.rm,1)[0];if(p){if(p.url)URL.revokeObjectURL(p.url);const m=p.id&&(u.ph||[]).find(x=>x.id===p.id);if(m){m.x=m.t=Date.now();u.updatedAt=m.t;u.updatedBy=proj.by||''}}renderUnit(u);save();return}
   if(t.dataset.view!==undefined){e.preventDefault();openViewer(u,+t.dataset.view);return}
   if(t.dataset.yn){const f=fieldOf(u,t.dataset.yn);const cur=(u.vals[f.id]||[])[0];const v=cur===t.dataset.v?'':t.dataset.v;u.vals[f.id]=[v];u.by.add(f.id);
     const [s,r]=rowOf(u,f.id);if(v&&r?.d&&!hasVal(u.vals[r.d.id]))u.vals[r.d.id]=[walkDate()];
@@ -579,7 +599,7 @@ $('#units').addEventListener('keydown',e=>{const t=e.target;if(t.dataset?.view!=
 
 /* ---------- photo viewer ---------- */
 const viewer=$('#viewer');let lastFocus=null;
-function openViewer(u,i){const p=u.photos[i];if(!p)return;lastFocus=document.activeElement;$('#vImg').src=p.url;const sec=p.sec&&u.M?.model.sections.find(s=>s.id===p.sec);
+function openViewer(u,i){const p=u.photos[i];if(!p||!p.url)return;lastFocus=document.activeElement;$('#vImg').src=p.url;const sec=p.sec&&u.M?.model.sections.find(s=>s.id===p.sec);
   $('#vCap').textContent=`${u.tag||'Unit'} · ${sec?titleCase(sec.title):'photo'} · tap to zoom`;viewer.classList.remove('zoom');viewer.hidden=false;$('#vClose').focus()}
 function closeViewer(){viewer.hidden=true;$('#vImg').removeAttribute('src');lastFocus?.focus?.()}
 $('#vClose').onclick=closeViewer;$('#vImg').onclick=()=>viewer.classList.toggle('zoom');
@@ -610,58 +630,74 @@ $('#dlAll').onclick=async()=>{const b=$('#dlAll');b.disabled=true;try{
 
 
 /* ---------- team sync through a private GitHub repository ---------- */
-const SY=Object.assign({repo:'',token:'',branch:'',seen:{},hash:{},last:0,lastMsg:''},store.get('pf-sync',{}));
+const SY=Object.assign({repo:'',token:'',branch:'',seen:{},hash:{},up:{},last:0,lastMsg:''},store.get('pf-sync',{}));SY.up=SY.up||{};
+const photoPath=(k,id)=>'photos/'+k.replace(/[^A-Za-z0-9._()\/-]/g,'_')+'/'+id+'.jpg';
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
 const saveSY=()=>store.set('pf-sync',SY);
 const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v??null);
 const hashStr=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+':'+s.length};
 const pathFor=k=>'data/'+k.replace(/[^A-Za-z0-9._()\/-]/g,'_')+'.json';
 const recCore=r=>{const o=Object.assign({},r);delete o.prog;delete o.updatedBy;return stable(o)};
 function mergeRec(a,b){if(!a)return b;if(!b)return a;const m=Object.assign({},a,{vals:{},ft:{},head:{},ht:{},check:[]});
-  for(const k of new Set([...Object.keys(a.vals||{}),...Object.keys(b.vals||{})])){const ta=(a.ft||{})[k]||0,tb=(b.ft||{})[k]||0;const w=tb>ta?b:a;if(w.vals&&k in w.vals){m.vals[k]=w.vals[k];m.ft[k]=Math.max(ta,tb);if((w.check||[]).includes(k))m.check.push(k)}}
+  for(const k of new Set([...Object.keys(a.vals||{}),...Object.keys(b.vals||{})])){const ta=(a.ft||{})[k]||0,tb=(b.ft||{})[k]||0;let w=tb>ta?b:a;const o=w===a?b:a;
+    /* a value Claude read from a photo never replaces one a person typed */
+    if((w.fc||{})[k]&&(w.fc||{})[k]===(w.ft||{})[k]&&!((o.fc||{})[k]&&(o.fc||{})[k]===(o.ft||{})[k])&&o.vals&&hasVal(o.vals[k]))w=o;
+    if(w.vals&&k in w.vals){m.vals[k]=w.vals[k];m.ft[k]=Math.max(ta,tb);if((w.check||[]).includes(k))m.check.push(k)}}
   for(const k of new Set([...Object.keys(a.head||{}),...Object.keys(b.head||{})])){const ta=(a.ht||{})[k]||0,tb=(b.ht||{})[k]||0;const w=tb>ta?b:a;if(w.head&&k in w.head){m.head[k]=w.head[k];m.ht[k]=Math.max(ta,tb)}}
   if((b.nt||0)>(a.nt||0)){m.notes=b.notes;m.nt=b.nt}
+  if((b.hnt||0)>(a.hnt||0)){m.hint=b.hint;m.hnt=b.hnt}
+  m.fc=Object.assign({},a.fc||{},b.fc||{});
+  if((b.ait||0)>(a.ait||0)){m.ai=b.ai;m.ait=b.ait}
+  {const P={};for(const p of [...(a.ph||[]),...(b.ph||[])])if(!P[p.id]||(p.t||0)>(P[p.id].t||0))P[p.id]=p;m.ph=Object.values(P).sort((x,y)=>(x.at||0)-(y.at||0))}
+  if(a.ask||b.ask)m.ask=((b.updatedAt||0)>(a.updatedAt||0)?b.ask:a.ask)||a.ask||b.ask;
   const newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a;m.updatedAt=newer.updatedAt||0;m.updatedBy=newer.updatedBy||'';m.prog=newer.prog||a.prog||b.prog;
   return m}
 function syncUI(){const lbl=$('#syncInfo');if(!lbl)return;
   if(!SY.repo||!SY.token){lbl.textContent='Not set up yet. Tap to set up';return}
-  const pend=Object.keys(RECS).filter(k=>hashStr(recCore(RECS[k]))!==SY.hash[pathFor(k)]).length;
+  const pend=Object.keys(RECS).filter(k=>hashStr(recCore(RECS[k]))!==SY.hash[pathFor(k)]||(RECS[k].ph||[]).some(p=>!p.x&&!SY.up[p.id])).length;
   lbl.textContent=(SY.last?'Last synced '+new Date(SY.last).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Never synced')+(pend?` · ${pend} unit${pend===1?'':'s'} to send`:' · up to date')}
 async function gh(path,opt={}){
   const r=await fetch('https://api.github.com/repos/'+SY.repo+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.body?{'Content-Type':'application/json'}:{})}));
   if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;try{e.body=await r.json()}catch(x){}throw e}
   return r.status===204?null:r.json()}
 const b64utf8=b=>new TextDecoder().decode(b64bytes(String(b).replace(/\s/g,'')));
-let syncing=false;
+let syncing=false,phSent=0;
 async function syncNow(){
   if(syncing)return;if(!SY.repo||!SY.token){$('#syncPanel').hidden=false;$('#sRepo').focus();return}
   if(!navigator.onLine){toast('No connection. Your work is saved on this iPad; sync when you\'re back online.');return}
   syncing=true;const btn=$('#syncBtn');btn.classList.add('busy');$('#syncLbl').textContent='Syncing…';
-  flushSave();let pulled=0,sent=0;
+  flushSave();let pulled=0,sent=0;phSent=0;
   try{
     if(!SY.branch){const info=await gh('');SY.branch=info.default_branch||'main'}
     for(let attempt=0;attempt<4;attempt++){
       let head;try{head=(await gh('/git/ref/heads/'+SY.branch)).object.sha}catch(e){if(e.status===409||e.status===404)throw Object.assign(new Error('empty'),{empty:true});throw e}
       const commit=await gh('/git/commits/'+head);const tree=await gh('/git/trees/'+commit.tree.sha+'?recursive=1');
-      const remote={};for(const t of tree.tree||[])if(t.type==='blob'&&/^data\/.*\.json$/.test(t.path))remote[t.path]=t.sha;
+      const remote={},rph={};for(const t of tree.tree||[]){if(t.type!=='blob')continue;if(/^data\/.*\.json$/.test(t.path))remote[t.path]=t.sha;else if(/^photos\/.*\.jpg$/.test(t.path))rph[t.path]=t.sha}
       const remoteRec={};
       for(const [path,sha] of Object.entries(remote)){if(SY.seen[path]===sha)continue;
         const b=await gh('/git/blobs/'+sha);let r;try{r=JSON.parse(b64utf8(b.content))}catch(e){continue}remoteRec[path]=r;
         const k=r.key;if(!k)continue;const before=RECS[k]?recCore(RECS[k]):'';const m=mergeRec(RECS[k],r);RECS[k]=m;if(recCore(m)!==before)pulled++;
-        const u=units.find(x=>recKey(x)===k);if(u){const keep={photos:u.photos};hydrate(u,m);Object.assign(u,keep);renderUnit(u)}
+        const u=units.find(x=>recKey(x)===k);if(u){const keep={photos:u.photos};hydrate(u,m);if(!SA)Object.assign(u,keep);renderUnit(u)}
         SY.seen[path]=sha;SY.hash[path]=hashStr(recCore(r))}
       store.set('pf2-recs',RECS);
+      if(SA){let got=0;for(const [k,r] of Object.entries(RECS))for(const p of r.ph||[]){if(p.x||SY.up[p.id])continue;const path=photoPath(k,p.id);if(!rph[path])continue;
+          if(!(await idbGet(p.id))){try{const b=await gh('/git/blobs/'+rph[path]);await idbPut(p.id,new Blob([b64bytes(String(b.content).replace(/\s/g,''))],{type:'image/jpeg'}));got++}catch(e){continue}}SY.up[p.id]=1}
+        if(got)for(const u of units)if(recKey(u))rebuildPhotos(u)}
+      const phOut=[];if(SA)for(const [k,r] of Object.entries(RECS))for(const p of r.ph||[]){if(p.x||SY.up[p.id]||rph[photoPath(k,p.id)])continue;const b=await idbGet(p.id);if(b)phOut.push([k,p.id,b])}
       const out=Object.keys(RECS).filter(k=>hashStr(recCore(RECS[k]))!==SY.hash[pathFor(k)]);
-      if(!out.length){saveSY();break}
+      if(!out.length&&!phOut.length){saveSY();break}
       const entries=[];const newHash={};
+      for(const [k,id,b] of phOut){const blob=await gh('/git/blobs',{method:'POST',body:JSON.stringify({content:await blobB64(b),encoding:'base64'})});entries.push({path:photoPath(k,id),mode:'100644',type:'blob',sha:blob.sha})}
       for(const k of out){const content=JSON.stringify(RECS[k]);const blob=await gh('/git/blobs',{method:'POST',body:JSON.stringify({content,encoding:'utf-8'})});const p=pathFor(k);entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha});newHash[p]=[blob.sha,hashStr(recCore(RECS[k]))]}
       const nt=await gh('/git/trees',{method:'POST',body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
-      const nc=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:`${proj.by||'iPad'}: ${out.length} unit${out.length===1?'':'s'} (${out.slice(0,6).map(k=>k.split('/').pop()).join(', ')}${out.length>6?'…':''})`,tree:nt.sha,parents:[head]})});
+      const nc=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:`${proj.by||'iPad'}: ${out.length} unit${out.length===1?'':'s'}${phOut.length?`, ${phOut.length} photo${phOut.length===1?'':'s'}`:''} (${[...new Set([...out,...phOut.map(x=>x[0])])].slice(0,6).map(k=>k.split('/').pop()).join(', ')})`,tree:nt.sha,parents:[head]})});
       try{await gh('/git/refs/heads/'+SY.branch,{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})})}
       catch(e){if(e.status===422&&attempt<3)continue;throw e}
       for(const [p,[sha,h]] of Object.entries(newHash)){SY.seen[p]=sha;SY.hash[p]=h}
-      sent=out.length;saveSY();break}
+      for(const x of phOut)SY.up[x[1]]=1;
+      sent=out.length;phSent=phOut.length;saveSY();break}
     SY.last=Date.now();saveSY();
-    toast(pulled||sent?`Synced: ${pulled} unit${pulled===1?'':'s'} updated from the team, ${sent} sent`:'Synced. Everything is up to date.');
+    toast(pulled||sent||phSent?`Synced: ${pulled} unit${pulled===1?'':'s'} updated from the team, ${sent} sent${phSent?`, ${phSent} photo${phSent===1?'':'s'} uploaded`:''}`:'Synced. Everything is up to date.');
     if(pType.value)pType.dispatchEvent(new Event('change'));
   }catch(e){
     toast(e.empty?'The data repository is empty. On GitHub, add a README to it once, then sync again.':e.status===401?'GitHub rejected the token. Check it in Sync settings.':e.status===404||e.status===403?'Can\'t reach that repository with this token. Check the name and that the token has Contents: Read and write.':'Sync didn\'t finish. Your work is safe on this iPad; try again.');
@@ -670,10 +706,10 @@ async function syncNow(){
 $('#syncBtn').onclick=syncNow;
 $('#syncSet').onclick=()=>{const p=$('#syncPanel');p.hidden=!p.hidden;$('#sRepo').value=SY.repo;$('#sTok').value=SY.token?'••••••••':''};
 $('#sCancel').onclick=()=>{$('#syncPanel').hidden=true};
-$('#sForget').onclick=()=>{SY.token='';SY.repo='';SY.seen={};SY.hash={};SY.branch='';saveSY();$('#syncPanel').hidden=true;syncUI();toast('Sync settings removed from this iPad.')};
+$('#sForget').onclick=()=>{SY.token='';SY.repo='';SY.seen={};SY.hash={};SY.up={};SY.branch='';saveSY();$('#syncPanel').hidden=true;syncUI();toast('Sync settings removed from this iPad.')};
 $('#sSave').onclick=()=>{const repo=$('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');const tok=$('#sTok').value.trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Enter the repository as owner/name.');return}
-  if(repo!==SY.repo){SY.seen={};SY.hash={};SY.branch=''}SY.repo=repo;if(tok&&!/^•+$/.test(tok))SY.token=tok;
+  if(repo!==SY.repo){SY.seen={};SY.hash={};SY.up={};SY.branch=''}SY.repo=repo;if(tok&&!/^•+$/.test(tok))SY.token=tok;
   if(!SY.token){toast('Paste the access token.');return}saveSY();$('#syncPanel').hidden=true;syncNow()};
 setInterval(syncUI,30000);
 
@@ -690,7 +726,7 @@ if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')na
   for(const o of store.get('pf2-units',[])){if(!o||!o.id)continue;
     const u=Object.assign({head:{},vals:{},notes:'',ai:'',hint:''},o,{photos:[],check:new Set(o.check||[]),by:new Set(o.by||[]),restored:true,el:null,ctl:null,M:null,secBusy:{}});
     if(['queued','reading','mapping','stopped','error'].includes(u.status))u.status='manual';
-    snap(u);units.push(u);const el=document.createElement('article');el.className='unit';el.dataset.u=u.id;u.el=el;$('#units').append(el);
+    snap(u);units.push(u);if(SA)rebuildPhotos(u);const el=document.createElement('article');el.className='unit';el.dataset.u=u.id;u.el=el;$('#units').append(el);
     if(u.src)loadUnit(u);else renderUnit(u)}
   syncUI();
   syncEmpty();
