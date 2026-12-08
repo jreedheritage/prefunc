@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nameplate to Pre-Func</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pre-Func"><meta name="theme-color" content="#b3261e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jobsite tool: plain, quick, trustworthy; nothing that slows a tech down
+   IDEA: a stamped equipment nameplate and its engraved phenolic ID tag
+   PICTURE: the start panel is a blank riveted plate; each unit card wears a red engraved tag
+   COLOUR and TYPE: paper white + graphite ink, tag red, highlighter yellow on filled values; Barlow Condensed, Barlow, Plex Mono for values
+   LAYOUT: title, job switch, crew strip, plate start panel, then unit cards (photos left, the whole form right) */
+:root{color-scheme:light dark;
+ --bg:light-dark(#fafaf7,#121416);--card:light-dark(#fff,#1b1e21);--ink:light-dark(#1b1f23,#eceeef);
+ --mute:light-dark(#5b6268,#a3aab0);--line:light-dark(#d9dbd5,#30353a);--soft:light-dark(#f2f2ee,#23272b);
+ --s1:light-dark(#eef0ec,#30353a);--s2:light-dark(#cdd0ca,#202428);--rivet:light-dark(#9fa39c,#59606a);
+ --tag:#b3261e;--hi:light-dark(#fff0a0,#4b4212);--chk:light-dark(#c2410c,#ff9a4d);--ok:light-dark(#1d6b3a,#79d9a2);--bad:light-dark(#a61b1b,#ff8080);
+ --yes:light-dark(#1d6b3a,#3f9f68);--no:light-dark(#b3261e,#d9534f);--na:light-dark(#5b6268,#7d858c);
+ --btn:light-dark(#1b1f23,#eceeef);--btnink:light-dark(#fff,#121416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.noai .ai,.noai .photos{display:none!important}.noai .ubody{grid-template-columns:minmax(0,1fr)!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",Barlow,Arial,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3.5vw,44px) max(4vw,14px) 120px}
+header h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:66ch}
+.modes{display:inline-flex;margin:18px 0 0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.modes button{min-height:44px;padding:0 16px;border:0;background:transparent;font-weight:600;cursor:pointer;color:var(--mute)}
+.modes button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.proj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;align-items:end;margin:14px 0 18px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=search],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:16px}
+textarea{min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--tag) 55%,transparent);outline-offset:1px}
+.chkrow{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;color:var(--mute)}
+.chkrow input{width:20px;height:20px;accent-color:var(--tag);flex:none}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--btn);background:var(--btn);color:var(--btnink);font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.xs{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+/* the plate */
+.plate{position:relative;border-radius:14px;padding:clamp(24px,3.6vw,42px) clamp(20px,4vw,52px);background:linear-gradient(170deg,var(--s1),var(--s2));border:1px solid var(--line);box-shadow:inset 0 1px 0 light-dark(#fff8,#fff1),0 1px 2px #0002;text-align:center}
+.plate.drag{outline:3px dashed var(--tag);outline-offset:-10px}
+.plate i{position:absolute;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,light-dark(#f4f4f2,#8a9199),var(--rivet) 70%);box-shadow:0 1px 1px #0003}
+.plate i:nth-of-type(1){top:14px;left:14px}.plate i:nth-of-type(2){top:14px;right:14px}.plate i:nth-of-type(3){bottom:14px;left:14px}.plate i:nth-of-type(4){bottom:14px;right:14px}
+.plate h2{font-size:clamp(24px,3.4vw,36px);margin:0 0 14px}
+.plate .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.plate .tip{margin:14px auto 0;font-size:14px;color:var(--mute);max-width:62ch}
+.plate.compact{padding:18px 20px}.plate.compact h2{font-size:22px;margin-bottom:12px}.plate.compact .tip{display:none}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;max-width:640px;margin:0 auto 16px;text-align:left}
+.pick select{min-height:52px;font-size:17px;font-weight:600;background:var(--card)}
+@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}}
+.find{max-width:560px;margin:0 auto 16px;position:relative;text-align:left}
+.find input{font-size:18px;min-height:52px;padding-left:14px;font-family:"IBM Plex Mono",monospace;text-transform:uppercase}
+.find input::placeholder{text-transform:none;font-family:Barlow,Arial,sans-serif}
+.hits{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+.hits button{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-top:1px solid var(--line);background:transparent;cursor:pointer;align-items:center;min-height:48px}
+.hits li:first-child button{border-top:0}
+.hits button:hover,.hits button:focus-visible{background:var(--soft)}
+.hits b{font:600 16px "IBM Plex Mono",monospace}.hits span{font-size:14px;color:var(--mute)}.hits em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.sync{display:grid;gap:4px;justify-items:center;margin:0 auto 22px;max-width:560px}
+.btn.big{width:100%;min-height:72px;font-size:22px;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.03em;display:grid;place-items:center;gap:0;padding:8px 16px;background:var(--tag);border-color:var(--tag);color:#fff;border-radius:12px;box-shadow:0 2px 0 #0003}
+.btn.big small{font:500 14px Barlow,Arial,sans-serif;opacity:.9;letter-spacing:0}
+.btn.big.busy{opacity:.8;cursor:progress}
+.syncpanel{max-width:560px;margin:0 auto 22px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.syncpanel h3{margin:0;font-size:22px}.syncpanel p{margin:0;font-size:15px}.syncpanel .small{font-size:13px;color:var(--mute)}.syncpanel .acts{justify-content:flex-start}
+.claude .sa{display:none!important}
+.pending{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;font-weight:600}
+.banner{margin:16px 0 0;padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-size:15px}
+/* unit cards */
+#units{display:grid;gap:22px;margin-top:26px}
+.unit{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.uhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--soft);border-radius:12px 12px 0 0;position:sticky;top:0;z-index:3}
+.unit.shut .uhead{border-bottom:0;border-radius:12px}
+.tag{position:relative;display:inline-flex;align-items:center;background:var(--tag);border-radius:6px;padding:0 24px;min-height:46px;box-shadow:inset 0 -2px 0 #0003,0 1px 2px #0003;color:#fff;font:700 23px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.tag::before,.tag::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#0005;box-shadow:inset 0 1px 1px #0006}
+.tag::before{left:8px}.tag::after{right:8px}
+.tag input{width:8.5em;min-height:44px;border:0;background:transparent;color:#fff;font:inherit;letter-spacing:inherit;text-transform:uppercase;text-align:center;padding:0}
+.tag input::placeholder{color:#ffffffa0}
+.who{display:grid;gap:2px}
+.who b{font:600 17px/1.2 "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.02em}
+.who small{color:var(--mute);font-size:13px}
+.who select{font-weight:600;min-height:40px}
+.right{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.status{font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;text-align:right}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}.status.busy{color:var(--mute)}
+.meter{width:110px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter span{display:block;height:100%;background:var(--ok)}
+.spin{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--tag);animation:sp .9s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.flag{margin:12px 16px 0;padding:10px 12px;border-left:3px solid var(--chk);background:color-mix(in srgb,var(--chk) 9%,transparent);border-radius:0 6px 6px 0;font-size:14px}
+.ubody{display:grid;grid-template-columns:280px minmax(0,1fr)}
+.photos{padding:16px;border-right:1px solid var(--line)}
+.photos .in{position:sticky;top:96px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.thumb{position:relative;aspect-ratio:4/3;border-radius:7px;overflow:hidden;border:1px solid var(--line);background:var(--soft);cursor:zoom-in;padding:0}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb span{position:absolute;left:5px;top:5px;background:#000a;color:#fff;font:600 12px/1 Barlow,Arial,sans-serif;padding:3px 6px;border-radius:4px}
+.thumb .x{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:16px;line-height:28px;cursor:pointer}
+.photos .add{margin-top:10px;width:100%}
+.nophoto{font-size:14px;color:var(--mute);padding:12px;border:1px dashed var(--line);border-radius:7px}
+.hint{margin-top:12px}
+.form{padding:6px 16px 16px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin:10px 0 4px}
+details.sec{margin-top:14px;border-top:2px solid var(--ink)}
+details.sec>summary{list-style:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0 6px;cursor:pointer}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary h3{margin:0;font-size:17px;letter-spacing:.02em;flex:1 1 14em;display:flex;gap:8px;align-items:center}
+details.sec>summary h3::before{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.sec[open]>summary h3::before{transform:rotate(45deg)}
+.cnt{font-size:13px;color:var(--mute);white-space:nowrap}
+.cnt.done{color:var(--ok);font-weight:600}
+.secph{display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%}
+.secph .thumb{width:72px;flex:none}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row .lb{font:500 14px/1.25 "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.02em}
+.row .lb em{display:block;font:600 12px Barlow,Arial,sans-serif;color:var(--chk);font-style:normal}
+.row .lb small{display:block;font:400 13px Barlow,Arial,sans-serif;color:var(--mute);letter-spacing:0}
+.vals{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.vals .u{font:500 13px "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--mute);white-space:nowrap}
+.vals input,.vals select{font-family:"IBM Plex Mono",monospace;font-size:15px;min-height:40px;padding:6px 9px;flex:1 1 9em;width:auto}
+.vals input.nb{flex:0 1 8.5em}
+.vals .has{background:var(--hi);border-color:color-mix(in srgb,var(--hi) 40%,var(--ink) 25%)}
+.vals .chk{box-shadow:0 0 0 2px var(--chk)}
+.ck{grid-template-columns:minmax(0,1fr) auto auto}.ck .ckx{order:1}.ck .yn{order:2}.ck .ckx.wide{grid-column:1/-1;order:3}
+.yn{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.yn button{min-width:50px;min-height:40px;border:0;border-left:1px solid var(--line);background:var(--card);font:600 14px Barlow,Arial,sans-serif;cursor:pointer;color:var(--mute)}
+.yn button:first-child{border-left:0}
+.yn button.on[data-v=YES]{background:var(--yes);color:#fff}.yn button.on[data-v=NO]{background:var(--no);color:#fff}.yn button.on[data-v=NA]{background:var(--na);color:#fff}
+.ckx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ckx input{min-height:36px;font-size:15px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.ckx .dt{width:7.5em;font-family:"IBM Plex Mono",monospace}
+.ckx .cm{flex:1 1 14em}
+.ckc{display:flex;gap:8px;align-items:center}
+.lnk{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 2px;min-height:32px}
+.gridrow .vals label{display:flex;gap:6px;align-items:center;font:500 13px "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--mute);flex:1 1 11em}
+.gridrow .vals label input{flex:1 1 6em}
+details.how{margin-top:2px;font:400 13px/1.45 Barlow,Arial,sans-serif;letter-spacing:0}
+details.how>summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--mute);font-weight:600;min-height:28px;list-style:none}
+details.how>summary::-webkit-details-marker{display:none}
+details.how>summary::before{content:"?";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:700}
+details.how[open]>summary{color:var(--ink)}
+details.how p{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border-radius:6px;color:var(--ink);max-width:60ch}
+.oldnotes{font-size:14px;color:var(--mute);margin:4px 0 8px}
+.ainotes{margin-top:12px;font-size:14px;padding:10px 12px;border-left:3px solid var(--chk);background:var(--soft);border-radius:0 6px 6px 0}
+.err{border-color:var(--bad)}
+.empty{font-size:15px;color:var(--mute);padding:14px 0}
+.ufoot{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;border-top:1px solid var(--line);align-items:center}
+.ufoot .sp{flex:1}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;justify-content:center;align-items:center;padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line);font-weight:600;flex-wrap:wrap;z-index:5}
+.viewer{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;z-index:10}
+.viewer .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#fff;gap:10px}
+.viewer .stage{flex:1;overflow:auto;display:grid;place-items:center}
+.viewer img{max-width:100%;max-height:100%;cursor:zoom-in}
+.viewer.zoom .stage{place-items:start}.viewer.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 16px;border-radius:8px;font-size:15px;z-index:11;max-width:92vw}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:900px){.ubody{grid-template-columns:minmax(0,1fr)}.photos{border-right:0;border-bottom:1px solid var(--line)}.photos .in{position:static}.photos .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}.uhead{position:static}}
+@media(max-width:700px){.proj{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.uhead{grid-template-columns:auto minmax(0,1fr)}.right{grid-column:1/-1;justify-content:space-between}.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hits button{grid-template-columns:7em minmax(0,1fr)}.hits em{display:none}}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}.ck{grid-template-columns:minmax(0,1fr) auto}.ck .ckx{grid-column:1/-1;order:3}.photos .grid2{grid-template-columns:repeat(3,minmax(0,1fr))}.proj,.meta{grid-template-columns:minmax(0,1fr)}.yn button{min-width:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Nameplate to pre-func</h1>
+  <p id="lede">Open a unit's binder sheet, photograph its plates, and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Download the completed Word form when you're done.</p>
+  <div class="modes" role="group" aria-label="Forms"><button id="mJob" aria-pressed="true">725 12th Street binders</button><button id="mLib" aria-pressed="false">Blank form library</button></div>
+</header>
+
+<section class="proj" aria-label="Walk details">
+  <label class="f">Commissioned by<input type="text" id="pBy" autocomplete="name"></label>
+  <label class="f">Date of walk<input type="text" id="pDate" inputmode="numeric" placeholder="MM/DD/YY"></label>
+  <label class="f lib">Project<input type="text" id="pProject" autocomplete="off"></label>
+  <label class="f lib">Job number<input type="text" id="pJob" autocomplete="off"></label>
+  <label class="chkrow lib"><input type="checkbox" id="pDesign"> Also write plate values in the DESIGN column</label>
+</section>
+
+<section class="plate" id="drop" aria-label="Start a unit">
+  <i></i><i></i><i></i><i></i>
+  <div class="sync sa">
+    <button class="btn big" id="syncBtn"><span id="syncLbl">Sync with team</span><small id="syncInfo">Not set up yet</small></button>
+    <button type="button" class="lnk" id="syncSet">Sync settings</button>
+  </div>
+  <div class="syncpanel sa" id="syncPanel" hidden>
+    <h3>Sync settings</h3>
+    <p>Sync shares every 725 unit's entries with the other iPads through a private GitHub repository. Each iPad needs the repository name and an access token once.</p>
+    <label class="f">Data repository (owner/name)<input type="text" id="sRepo" placeholder="your-github-name/prefunc-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="f">Access token<input type="password" id="sTok" placeholder="github_pat_…" autocomplete="off"></label>
+    <p class="small">Make a fine-grained token on GitHub (Settings › Developer settings › Fine-grained tokens) with access to only this repository and <b>Contents: Read and write</b>. The token stays on this iPad.</p>
+    <div class="acts"><button class="btn" id="sSave">Save and sync</button><button class="btn ghost" id="sCancel">Cancel</button><button class="btn ghost" id="sForget">Forget on this iPad</button></div>
+  </div>
+  <h2 id="plateH">Open a unit</h2>
+  <div class="pick job" id="findBox">
+    <label class="f">Equipment type<select id="pType"><option value="">Loading…</option></select></label>
+    <label class="f">Unit<select id="pUnit" disabled><option value="">Choose a type first</option></select></label>
+  </div>
+  <div class="acts">
+    <button class="btn ai" id="addOne">Start from photos</button>
+    <button class="btn ghost ai" id="addMany">One unit per photo</button>
+    <button class="btn ghost lib" id="addManual">Fill a form by hand</button>
+  </div>
+  <div class="pending" id="pending" hidden></div>
+  <p class="tip ai" id="tip">Claude reads the tag from the photos and opens that unit's sheet. Fill the frame with one plate per photo, square on, no glare. Each motor section on the form also has its own photo button.</p>
+  <input type="file" id="fileIn" accept="image/*" multiple class="sr" tabindex="-1">
+</section>
+<div id="banner"></div>
+<div id="units"></div>
+</div>
+
+<div class="dock" id="dock" hidden><span id="dockTxt"></span><button class="btn" id="dlAll">Download all (.zip)</button></div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="Photo"><div class="bar"><span id="vCap"></span><button class="btn ghost sm" id="vClose" style="color:#fff;border-color:#fff6">Close</button></div><div class="stage"><img id="vImg" alt=""></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+<datalist id="tagList"></datalist>
+
+<script src="model.js"></script>
+<script src="help.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const titleCase=s=>String(s).toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\b(Ac|Dx|Hvu|Vav|Crac|Rtu|Ahu|Cuh|Hp|Ex|Vfd|Fptu)\b/g,m=>m.toUpperCase()).replace(/\bAnd\b/g,'and');
+const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2)};
+const normTag=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const BUSY=['queued','reading','mapping'];
+
+let JOB=null,TAGS={},LIB=[],LIBID={},sample=null,downloads=null,imgLim=null,aiOff='';
+const units=[];let uid=0,pendingFiles=null,pickMode='one',addTarget=null;
+const modelCache={};
+
+/* ---------- settings ---------- */
+const proj=Object.assign({by:'',date:'',project:'',job:'',design:false,mode:'job'},store.get('pf-project',{}));
+const saveProj=()=>store.set('pf-project',proj);
+$('#pBy').value=proj.by;$('#pDate').value=proj.date||today();$('#pProject').value=proj.project;$('#pJob').value=proj.job;$('#pDesign').checked=!!proj.design;
+for(const [id,k] of [['#pBy','by'],['#pDate','date'],['#pProject','project'],['#pJob','job']])$(id).addEventListener('input',e=>{proj[k]=e.target.value;saveProj()});
+$('#pDesign').addEventListener('change',e=>{proj.design=e.target.checked;saveProj()});
+const walkDate=()=>proj.date||$('#pDate').value||today();
+function setMode(m){proj.mode=m;saveProj();$('#mJob').setAttribute('aria-pressed',m==='job');$('#mLib').setAttribute('aria-pressed',m==='lib');
+  document.querySelectorAll('.lib').forEach(e=>e.hidden=m!=='lib');document.querySelectorAll('.job').forEach(e=>e.hidden=m!=='job');
+  $('#tip').textContent=m==='job'?'Claude reads the tag from the photos and opens that unit\'s binder sheet. Fill the frame with one plate per photo, square on, no glare. Each motor section on the form also has its own photo button.':'Claude picks the matching blank form from your library and fills it. Fill the frame with one plate per photo, square on, no glare. Each motor section also has its own photo button.';
+  syncEmpty()}
+$('#mJob').onclick=()=>setMode('job');$('#mLib').onclick=()=>setMode('lib');
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4200)}
+function banner(m){const b=$('#banner');b.innerHTML='';if(!m)return;const d=document.createElement('div');d.className='banner';d.textContent=m;b.appendChild(d)}
+function syncEmpty(){const n=units.length;$('#drop').classList.toggle('compact',!!n);$('#plateH').textContent=n?'Open another unit':'Open a unit'}
+
+/* ---------- persistence ---------- */
+const KEEP=['id','src','tag','head','vals','by','check','notes','ai','transcript','hint','status','conf','why','shut','ft','ht','nt','updatedAt','updatedBy'];
+const RECS=store.get('pf2-recs',{});
+const recKey=u=>u.src&&u.src.kind==='job'?'job/'+u.src.tag:'';
+const J=v=>JSON.stringify(v??null);
+function snap(u){u._snap={vals:JSON.parse(J(u.vals||{})),head:JSON.parse(J(u.head||{})),notes:u.notes||''}}
+function stamp(u){/* field-level timestamps: whatever changed since the last snapshot gets "now" */
+  if(!u._snap){snap(u);return}const now=Date.now(),me=proj.by||'';let ch=false;
+  u.ft=u.ft||{};u.ht=u.ht||{};
+  for(const k of new Set([...Object.keys(u.vals||{}),...Object.keys(u._snap.vals)]))if(J(u.vals[k])!==J(u._snap.vals[k])){u.ft[k]=now;ch=true}
+  for(const k of new Set([...Object.keys(u.head||{}),...Object.keys(u._snap.head)]))if(J(u.head[k])!==J(u._snap.head[k])){u.ht[k]=now;ch=true}
+  if((u.notes||'')!==u._snap.notes){u.nt=now;ch=true}
+  if(ch){u.updatedAt=now;u.updatedBy=me}snap(u)}
+function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0])}}
+function flushSave(){clearTimeout(saveT);for(const u of units){stamp(u);const k=recKey(u);if(k&&(u.updatedAt||RECS[k]))RECS[k]=toRec(u)}
+  store.set('pf2-recs',RECS);
+  store.set('pf2-units',units.map(u=>{const o={};for(const k of KEEP)o[k]=u[k];o.check=[...u.check];o.by=[...u.by];if(BUSY.includes(o.status))o.status='stopped';return o}))}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{flushSave();typeof syncUI==='function'&&syncUI()},500)}
+function hydrate(u,r){Object.assign(u,{head:r.head||{},ht:r.ht||{},vals:r.vals||{},ft:r.ft||{},notes:r.notes||'',nt:r.nt||0,check:new Set(r.check||[]),by:new Set(Object.keys(r.vals||{})),updatedAt:r.updatedAt||0,updatedBy:r.updatedBy||''});snap(u)}
+
+/* ---------- forms ---------- */
+function srcKey(s){return s?s.kind+':'+(s.kind==='job'?s.tag:s.id):''}
+async function getJson(url){const r=await fetch(url);if(!r.ok)throw new Error(url);return r.json()}
+function getModel(src){
+  const k=srcKey(src);if(!k)return Promise.reject(new Error('no form'));
+  return modelCache[k]||(modelCache[k]=(async()=>{
+    let parts={},order=[];
+    if(src.kind==='job'){
+      const it=TAGS[src.tag];if(!it)throw new Error('tag');
+      const [base,chunk]=await Promise.all([getJson('job725/base-'+it.tpl+'.json'),getJson('job725/c'+it.c+'.json')]);
+      parts=Object.assign({},base.files);order=base.order;
+      const dec=new TextDecoder();
+      for(const [n,v] of Object.entries(chunk[src.tag]||{}))parts[n]=dec.decode(await inflateRaw(b64bytes(v)));
+    }else{
+      const d=await getJson('forms/'+encodeURIComponent(src.id)+'.json');
+      for(const [n,isB,c] of d.files){order.push(n);parts[n]=isB?b64bytes(c):c}
+    }
+    const text={};for(const [n,v] of Object.entries(parts))if(typeof v==='string')text[n]=v;
+    return {parts,order,model:parseForm(text)};
+  })().catch(e=>{delete modelCache[k];throw e}));
+}
+
+/* ---------- unit picker (job) ---------- */
+const pType=$('#pType'),pUnit=$('#pUnit');const byNum=(a,b)=>a.tag.localeCompare(b.tag,undefined,{numeric:true});
+function fillTypes(){const g={};for(const t of JOB.tags)(g[t.tpl]=g[t.tpl]||{name:t.tplName,n:0}).n++;
+  pType.innerHTML='<option value="">Choose a type…</option>'+Object.entries(g).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,v])=>`<option value="${esc(k)}">${esc(titleCase(v.name))} (${v.n})</option>`).join('')}
+pType.addEventListener('change',()=>{const list=JOB.tags.filter(t=>t.tpl===pType.value).sort(byNum);pUnit.disabled=!list.length;
+  const groups={};for(const t of list)(groups[t.loc||'Other']=groups[t.loc||'Other']||[]).push(t);
+  pUnit.innerHTML=`<option value="">${list.length?'Choose a unit…':'Choose a type first'}</option>`+Object.entries(groups).map(([loc,ts])=>`<optgroup label="${esc(loc)}">${ts.map(t=>`<option value="${esc(t.tag)}">${esc(t.tag)}${(r=>r&&r.prog&&r.prog[0]?` · ${r.prog[0]}/${r.prog[1]}${r.updatedBy?' '+r.updatedBy.split(' ')[0]:''}`:'')(RECS['job/'+t.tag])}${units.some(u=>u.src?.tag===t.tag)?' (open)':''}${t.design!=='Filled'?' · no design data':''}</option>`).join('')}</optgroup>`).join('')});
+pUnit.addEventListener('change',()=>{if(!pUnit.value)return;openTag(pUnit.value);pType.dispatchEvent(new Event('change'))});
+function openTag(tag){const ex=units.find(u=>u.src&&u.src.kind==='job'&&u.src.tag===tag);
+  if(ex){ex.shut=false;renderUnit(ex);ex.el.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const u=newUnit([]);u.src={kind:'job',tag};u.tag=tag;u.status='manual';if(RECS['job/'+tag])hydrate(u,RECS['job/'+tag]);loadUnit(u);u.el.scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- photos in ---------- */
+const fileIn=$('#fileIn');
+$('#addOne').onclick=()=>{pickMode='one';fileIn.click()};
+$('#addMany').onclick=()=>{pickMode='many';fileIn.click()};
+$('#addManual').onclick=()=>{const u=newUnit([]);u.status='manual';renderUnit(u);u.el.scrollIntoView({behavior:'smooth',block:'start'})};
+fileIn.onchange=()=>{const fs=[...fileIn.files];fileIn.value='';if(!fs.length)return;
+  if(pickMode==='add'&&addTarget)return addPhotos(addTarget.u,fs,addTarget.sec);
+  takeFiles(fs,pickMode)};
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));
+drop.addEventListener('drop',e=>{if(!window.claude)return;const fs=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/')||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  if(!fs.length)return;if(fs.length===1)return takeFiles(fs,'one');pendingFiles=fs;const p=$('#pending');p.hidden=false;
+  p.innerHTML=`<span>${fs.length} photos:</span><button class="btn sm" data-pm="one">All one unit</button><button class="btn ghost sm" data-pm="many">Separate units</button><button class="btn ghost sm" data-pm="x">Cancel</button>`});
+$('#pending').addEventListener('click',e=>{const m=e.target.dataset.pm;if(!m)return;const p=$('#pending');p.hidden=true;p.innerHTML='';const fs=pendingFiles;pendingFiles=null;if(m!=='x'&&fs)takeFiles(fs,m)});
+function takeFiles(fs,mode){const made=mode==='many'?fs.map(f=>newUnit([f])):[newUnit(fs)];
+  for(const u of made){renderUnit(u);queueRead(u)}made[0].el.scrollIntoView({behavior:'smooth',block:'start'})}
+const photoObj=(f,sec)=>({file:f,url:URL.createObjectURL(f),name:f.name||'photo',sec:sec||''});
+function newUnit(fs){
+  const u={id:'u'+(++uid)+'-'+Date.now().toString(36),src:null,tag:'',head:{},vals:{},by:new Set(),check:new Set(),notes:'',ai:'',transcript:null,hint:'',
+    photos:fs.map(f=>photoObj(f)),status:fs.length?'queued':'manual',err:'',conf:'',why:'',shut:false,el:null,ctl:null,M:null,secBusy:{}};
+  snap(u);units.unshift(u);const el=document.createElement('article');el.className='unit';el.dataset.u=u.id;u.el=el;$('#units').prepend(el);syncEmpty();save();return u}
+function addPhotos(u,fs,sec){const ps=fs.map(f=>photoObj(f,sec));u.photos.push(...ps);u.restored=false;
+  if(sec){renderUnit(u);readSection(u,sec);return}
+  if(!aiOff)queueRead(u,true);else renderUnit(u)}
+async function loadUnit(u){u.M=null;renderUnit(u);if(!u.src)return;
+  try{u.M=await getModel(u.src);
+    for(const h of u.M.model.header)if(u.head[h.key]==null)u.head[h.key]=h.text;
+    if(u._snap)u._snap.head=JSON.parse(J(u.head));
+    if(u.src.kind==='job')u.tag=u.src.tag;
+  }catch(e){u.err='This form didn\'t load. Check your connection, then reopen the unit.'}
+  renderUnit(u);save()}
+
+/* ---------- Claude ---------- */
+const queue=[];let running=0;
+function queueRead(u,fresh){if(aiOff){u.status='manual';u.err=aiOff;renderUnit(u);return}
+  u.fresh=!!fresh;u.status='queued';renderUnit(u);if(!queue.includes(u))queue.push(u);pump()}
+function pump(){while(running<2&&queue.length){const u=queue.shift();if(!units.includes(u)||u.status!=='queued')continue;running++;readUnit(u).finally(()=>{running--;pump()})}}
+async function prepImages(list){
+  const L=imgLim,out=[];
+  for(const p of list){const f=p.file;if(!f)continue;
+    if(L.mediaTypes.includes(f.type)&&f.size<=L.maxInputBytes){out.push(f);continue}
+    try{const bmp=await createImageBitmap(f);const s=Math.min(1,2400/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      out.push(await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(),'image/jpeg',.9)))}
+    catch(e){throw{code:'local_image',message:`Couldn't open "${p.name}". Use a JPEG or PNG photo (on iPhone: Settings › Camera › Formats › Most Compatible).`}}}
+  if(out.length>L.maxCount)throw{code:'local_image',message:`Claude can read ${L.maxCount} photos at a time; this has ${out.length}. Remove some or split them up.`};
+  return out}
+const formList=()=>LIB.map(f=>`${f.id}: ${f.title}`).join('\n');
+async function readUnit(u){
+  u.ctl=new AbortController();u.err='';u.status='reading';renderUnit(u);
+  try{
+    const imgs=await prepImages(u.photos.filter(p=>!p.sec));
+    if(!imgs.length){u.status='manual';renderUnit(u);return}
+    const n=imgs.length,job=proj.mode==='job'&&JOB;const known=u.src&&u.src.kind==='job';
+    let ask;
+    if(known)ask=`The equipment is ${u.tag} (${TAGS[u.tag]?.desc||''}). Use "${u.tag}" as the tag and "${TAGS[u.tag]?.tpl||''}" as the form.`;
+    else if(job)ask=`1. Read the equipment tag or unit designation if it is visible (tag, sticker, stencil, or written on the unit) and report it exactly. Tags on this job look like EF-P1-2, AHU-1-1, VAV-P1-3, FPTU-7-21, CP-1-4, EUH-P2-1. Never invent one; use null.\n2. Pick the ONE equipment type from this list that fits, by its id:\n${[...new Set(JOB.tags.map(t=>t.tpl+': '+t.tplName))].join('\n')}`;
+    else ask=`1. Pick the ONE checklist form below that fits this equipment, by its id:\n${formList()}\n2. Report the equipment tag or unit designation only if it is actually visible. Never invent one; use null.`;
+    const prompt=`You are helping a mechanical contractor fill out commissioning pre-functional checklists.
+Attached are ${n} photo(s) of ONE piece of equipment, numbered 1 to ${n} in attachment order: nameplates or data plates, motor plates, VFD or starter labels, filter labels, belt/sheave markings, and possibly an equipment ID tag.${u.hint?`\nNote from the technician: ${u.hint}`:''}
+
+${ask}
+3. For every photo, say which component the plate belongs to (for example "unit nameplate", "supply fan motor", "condenser fan motor 2", "compressor 1", "VFD", "pump motor", "filter label") and transcribe every legible field exactly as printed, as label/value pairs, keeping units. Copy model and serial numbers character for character; write "?" for any character you cannot read with confidence. Do not guess or complete hidden text.
+
+Reply with only JSON:
+{"form":"<id>","confidence":"high|medium|low","why":"<one short reason>","tag":"<tag or null>","plates":[{"photo":1,"component":"...","fields":[{"label":"MFR","value":"..."}]}],"notes":"<problems such as glare, cut-off or unreadable text; else empty>"}`;
+    const opts={images:imgs,signal:u.ctl.signal};if(u.fresh)opts.cache=false;
+    const r=await sample.json(prompt,opts);
+    if(!r||typeof r!=='object')throw{code:'invalid_json'};
+    u.transcript={plates:Array.isArray(r.plates)?r.plates:[],notes:String(r.notes||'')};
+    u.conf=String(r.confidence||'');u.why=String(r.why||'');
+    if(!known){
+      const seen=r.tag&&r.tag!=='null'?String(r.tag):'';
+      if(job){const hit=seen&&JOB.tags.find(t=>normTag(t.tag)===normTag(seen));
+        if(hit){const dup=units.find(x=>x!==u&&x.src&&x.src.kind==='job'&&x.src.tag===hit.tag);
+          if(dup)u.why=`${hit.tag} is already open above. `+u.why;u.src={kind:'job',tag:hit.tag};u.tag=hit.tag;await loadUnit(u)}
+        else{u.tag=seen.toUpperCase();u.guessTpl=String(r.form||'');u.status='pickform';u.err=seen?`Tag "${seen}" isn't on the 725 list. Pick the tag below.`:'No tag visible in the photos. Pick the tag below.';renderUnit(u);save();return}}
+      else{if(LIBID[r.form]){u.src={kind:'lib',id:r.form};if(seen&&!u.tag)u.tag=seen.toUpperCase();await loadUnit(u)}
+        else{u.status='pickform';renderUnit(u);save();return}}
+    }else if(!u.M)await loadUnit(u);
+    await mapUnit(u);
+  }catch(e){fail(u,e)}
+}
+function aiFields(u,secIds){const out=[];let k=0;
+  for(const s of u.M.model.sections){if(secIds?!secIds.includes(s.id):!s.ai)continue;
+    for(const r of s.rows){for(const f of [r.f,...(r.cells||[])]){if(!f||!f.id||f.check)continue;out.push(['k'+(++k),f,s])}}}
+  return out}
+function fieldLine([key,f,s]){const segs=f.tpl.split(BLANK_RE);
+  return `${key} = ${s.title} › ${f.label}`+(f.nb>1||(f.nb===1&&segs.join('').trim())?`  [template "${f.tpl}": ${f.nb} value(s), one per blank, in order]`:'')+(f.opts?`  [one of: ${f.opts.join(', ')}]`:'')}
+function applyVals(u,list,r,overwrite){
+  const map=Object.fromEntries(list.map(x=>[x[0],x[1]]));let n=0;
+  for(const [key,v] of Object.entries(r?.values||{})){const f=map[key];if(!f||u.by.has(f.id))continue;
+    if(!overwrite&&hasVal(u.vals[f.id]))continue;
+    let arr=Array.isArray(v)?v.map(x=>String(x??'').trim()):[String(v??'').trim()];
+    if(f.nb){const segs=f.tpl.split(BLANK_RE);arr=Array.from({length:f.nb},(_,i)=>{let s=arr[i]||'';const w=(segs[i+1]||'').replace(/[@/#:]/g,'').trim().split(' ')[0];if(w&&s.toUpperCase().endsWith(' '+w.toUpperCase()))s=s.slice(0,-w.length).trim();else if(w&&s.toUpperCase().endsWith(w.toUpperCase())&&/\d/.test(s))s=s.slice(0,-w.length).trim();return s})}
+    else arr=[arr.join(' ').trim()];
+    if(f.opts){const m=f.opts.find(o=>o.toUpperCase()===arr[0].toUpperCase());arr=[m||arr[0]]}
+    if(arr.some(Boolean)){u.vals[f.id]=arr;n++}}
+  for(const key of (Array.isArray(r?.check)?r.check:[]))if(map[key]&&hasVal(u.vals[map[key].id]))u.check.add(map[key].id);
+  return n}
+const RULES=`Rules:
+- Use only values printed on the plates. Leave a key out when no plate gives its value. Never estimate, calculate, or use typical or design values.
+- Keys with a template take an array of strings, one per blank, number or code only without the unit word. Example: "460/3/60" for template "___VOLTS___PHASE" is ["460","3"]. Use "" for a blank you cannot fill.
+- Keys with [one of] take one of the listed words. Other keys take a string.
+- MANUFACTURER is the brand or company name. Keep model and serial numbers exactly as read, including any "?".
+- List in "check" the keys whose value is uncertain (unclear text, or a judgment call about where it belongs).`;
+async function mapUnit(u){
+  if(!u.M||!u.transcript){u.status='manual';renderUnit(u);return}
+  u.ctl=u.ctl&&!u.ctl.signal.aborted?u.ctl:new AbortController();u.status='mapping';u.err='';renderUnit(u);
+  const list=aiFields(u);
+  const prompt=`Fill in a "${u.M.model.title}" pre-functional checklist${u.tag?` for ${u.tag}`:''} using ONLY the nameplate transcriptions below.
+
+Form fields (key = section › field):
+${list.map(fieldLine).join('\n')}
+
+Nameplate transcriptions (JSON):
+${JSON.stringify(u.transcript.plates)}${u.hint?`\n\nNote from the technician: ${u.hint}`:''}
+
+${RULES}
+- Put each plate's data in the section for that component (a motor plate for the supply fan goes to the supply fan MOTOR section, not the unit data). Several compressors or fans: fill #1, #2, ... in order.
+
+Reply with only JSON: {"values":{"k1":"...","k9":["460","3"]},"check":["k3"],"notes":"<one short sentence or empty>"}`;
+  try{const opts={signal:u.ctl.signal};if(u.fresh)opts.cache=false;
+    const r=await sample.json(prompt,opts);applyVals(u,list,r,false);
+    u.ai=[u.transcript.notes,String(r?.notes||'')].filter(Boolean).join(' ');
+    u.status='ready';u.fresh=false;renderUnit(u);save()}catch(e){fail(u,e)}
+}
+async function readSection(u,secId){
+  if(aiOff||!u.M){toast(aiOff||'Open the form first.');return}
+  const sec=u.M.model.sections.find(s=>s.id===secId);if(!sec)return;
+  const ctl=new AbortController();u.secBusy[secId]=ctl;renderUnit(u);
+  try{const imgs=await prepImages(u.photos.filter(p=>p.sec===secId));if(!imgs.length)return;
+    const list=aiFields(u,[secId]);
+    const prompt=`The attached photo(s) show the nameplate for the "${sec.title}" section of a "${u.M.model.title}" pre-functional checklist${u.tag?` (${u.tag})`:''}. Read the plate and fill these fields:
+
+${list.map(fieldLine).join('\n')}${u.hint?`\n\nNote from the technician: ${u.hint}`:''}
+
+${RULES}
+- Transcribe exactly; write "?" for any character you cannot read with confidence.
+
+Reply with only JSON: {"values":{"k1":"...","k4":["460","3"]},"check":["k2"],"notes":"<problems such as glare or unreadable text; else empty>"}`;
+    const r=await sample.json(prompt,{images:imgs,signal:ctl.signal});
+    const n=applyVals(u,list,r,true);
+    if(r?.notes)u.ai=[u.ai,`${titleCase(sec.title)}: ${r.notes}`].filter(Boolean).join(' ');
+    toast(n?`${n} value${n===1?'':'s'} read into ${titleCase(sec.title)}`:`Nothing readable for ${titleCase(sec.title)}. Try a closer photo.`);
+  }catch(e){if(e?.code!=='cancelled'){const m=errMsg(e);if(m)toast(m)}}
+  finally{delete u.secBusy[secId];renderUnit(u);save()}
+}
+function errMsg(e){const c=e?.code;
+  if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){setAiOff('Claude isn\'t allowed to read photos on this page, so values can\'t be filled from photos. You can still fill the forms by hand and download them.');return ''}
+  return {local_image:e.message,rate_limited:'Claude is busy, or your usage limit was reached. Try again in a minute.',image_rejected:'A photo could not be used (type or size). Remove it or retake it.',session_expired:'Sign in to Claude again, then retry.',images_unavailable:'This view cannot send photos to Claude. Open this page in claude.ai or the Claude app.',prompt_too_large:'Too much to read at once. Remove a photo or two and retry.'}[c]||'Couldn\'t read the plates this time. Check the photos are sharp, then retry.'}
+function fail(u,e){if(e?.code==='cancelled'){u.status='stopped';renderUnit(u);save();return}
+  const m=errMsg(e);if(!m){u.status='manual';u.err='';renderUnit(u);return}u.err=m;u.status='error';renderUnit(u);save()}
+function setAiOff(m){aiOff=m;banner(m);for(const u of units)if(BUSY.includes(u.status)){u.ctl?.abort();u.status='manual';renderUnit(u)}queue.length=0}
+
+/* ---------- rendering ---------- */
+const libOptions=sel=>'<option value="">Choose the form…</option>'+[...LIB].sort((a,b)=>a.title.localeCompare(b.title)).map(f=>`<option value="${esc(f.id)}"${f.id===sel?' selected':''}>${esc(titleCase(f.title))}</option>`).join('');
+const isFilled=(u,f)=>hasVal(u.vals[f.id]);
+function progress(u){if(!u.M)return[0,0];let d=0,t=0;for(const f of Object.values(u.M.model.fields)){if(f.kind==='date'||f.kind==='com')continue;t++;if(isFilled(u,f))d++}return[d,t]}
+function statusHTML(u){
+  const stop='<button class="btn ghost xs" data-act="stop">Stop</button>';
+  switch(u.status){
+    case 'queued':return['busy','<span class="spin"></span>Waiting…'];
+    case 'reading':return['busy',`<span class="spin"></span>Reading ${u.photos.filter(p=>!p.sec).length} photo${u.photos.filter(p=>!p.sec).length===1?'':'s'}… ${stop}`];
+    case 'mapping':return['busy',`<span class="spin"></span>Filling the form… ${stop}`];
+    case 'pickform':return['bad','Pick the '+(proj.mode==='job'?'tag':'form')];
+    case 'error':return['bad','Not read'];
+    default:{const [d,t]=progress(u);if(!t)return['',''];return[d===t?'ok':'',`<span>${d}/${t}</span><span class="meter" aria-hidden="true"><span style="width:${Math.round(100*d/t)}%"></span></span>`]}
+  }}
+function inputs(u,f){const v=u.vals[f.id]||[];const ck=u.check.has(f.id)?' chk':'';
+  if(f.kind==='opt'&&!f.check)return `<select data-f="${f.id}" data-i="0" class="${v[0]?'has':''}${ck}"><option value=""></option>${f.opts.map(o=>`<option${o===v[0]?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  if(!f.nb)return `<input type="text" data-f="${f.id}" data-i="0" value="${esc(v[0]||'')}" class="${v[0]?'has':''}${ck}" aria-label="${esc(f.label)}">`;
+  const segs=f.tpl.split(BLANK_RE);let h='';
+  segs.forEach((tx,i)=>{if(tx.trim())h+=`<span class="u">${esc(tx.trim())}</span>`;if(i<f.nb)h+=`<input type="text" class="nb${v[i]?' has':''}${ck}" data-f="${f.id}" data-i="${i}" value="${esc(v[i]||'')}" aria-label="${esc(f.label+' '+(segs[i+1]||'').trim())}">`});
+  return h}
+const how=t=>`<details class="how"><summary>How to fill</summary><p>${esc(t)}</p></details>`;
+function rowHTML(u,s,r){
+  if(r.kind==='check'){const f=r.f,v=(u.vals[f.id]||[])[0]||'';const dv=r.d?(u.vals[r.d.id]||[])[0]||'':'';const mv=r.m?(u.vals[r.m.id]||[])[0]||'':'';const showC=v==='NO'||mv||u.openCom?.has(f.id);
+    return `<div class="row ck" data-row="${f.id}"><div class="lb">${esc(r.label)}${how(howTo(f,s))}</div><div class="yn" role="group" aria-label="${esc(r.label)}">${f.opts.map(o=>`<button type="button" data-yn="${f.id}" data-v="${o}" class="${v===o?'on':''}" aria-pressed="${v===o}">${o}</button>`).join('')}</div>
+      ${(r.d||r.m)&&(v||mv)?`<div class="ckx${showC?' wide':''}">${r.d?`<input class="dt" type="text" data-f="${r.d.id}" data-i="0" value="${esc(dv)}" placeholder="date" aria-label="Date">`:''}${r.m?(showC?`<input class="cm" type="text" data-f="${r.m.id}" data-i="0" value="${esc(mv)}" placeholder="${v==='NO'?'What needs fixing?':'Comment'}" aria-label="Comment">`:`<button type="button" class="lnk" data-com="${f.id}">Add comment</button>`):''}</div>`:''}</div>`}
+  if(r.kind==='np'){const f=r.f;return `<div class="row"><div class="lb">${esc(r.label)}${r.design&&!/^_+/.test(r.design)?`<small>Design: ${esc(r.design)}</small>`:''}${u.check.has(f.id)?'<em>Check against photo</em>':''}${how(howTo(f,s,r.design))}</div><div class="vals">${inputs(u,f)}</div></div>`}
+  if(r.kind==='grid'){return `<div class="row gridrow"><div class="lb">${esc(r.label)}${how(howTo({label:r.label},s))}</div><div class="vals">${r.cells.map((c,i)=>!c?'':c.static?`<span class="u">${esc(c.static)}</span>`:`<label>${esc(s.cols[i]?.name||'')}${inputs(u,c)}</label>`).join('')}</div></div>`}
+  if(r.kind==='tpl'){return `<div class="row"><div class="lb">${esc(r.f.label)}${how(howTo(r.f,s))}</div><div class="vals">${inputs(u,r.f)}</div></div>`}
+  return ''}
+function secCount(u,s){let d=0,t=0;for(const r of s.rows)for(const f of [r.f,...(r.cells||[])])if(f&&f.id){t++;if(isFilled(u,f))d++}return[d,t]}
+function secHTML(u,s){
+  if(s.kind==='notes'){const old=s.lines.filter(l=>l.text).map(l=>l.text);const free=s.lines.filter(l=>!l.text).length;
+    return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(titleCase(s.title))}</h3><span class="cnt">${free} lines</span></summary>${how(NOTES_HELP)}${old.length?`<div class="oldnotes">${old.map(esc).join('<br>')}</div>`:''}<textarea data-notes="1" aria-label="Notes" placeholder="One line per note">${esc(u.notes)}</textarea></details>`}
+  const [d,t]=secCount(u,s);const ph=u.photos.map((p,i)=>[p,i]).filter(([p])=>p.sec===s.id);const busy=u.secBusy[s.id];
+  const tools=s.kind==='check'?`<button type="button" class="btn ghost xs" data-bulk="YES" data-s="${s.id}">All YES</button><button type="button" class="btn ghost xs" data-bulk="NA" data-s="${s.id}">All NA</button>`:'';
+  const cam=s.plate?`<button type="button" class="btn ai ${s.motor?'':'ghost '}xs" data-secphoto="${s.id}">${s.motor?'Motor photo':'Plate photo'}</button>`:'';
+  return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(s.title)}</h3><span class="cnt${d===t?' done':''}">${d}/${t}</span>${tools}${cam}
+    ${ph.length||busy?`<div class="secph">${ph.map(([p,i])=>`<div class="thumb" role="button" tabindex="0" data-view="${i}"><img src="${esc(p.url)}" alt="Photo for ${esc(s.title)}"><button class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')}${busy?'<span class="status busy"><span class="spin"></span>Reading…</span>':''}</div>`:''}</summary>
+    ${s.rows.map(r=>rowHTML(u,s,r)).join('')}</details>`}
+function renderUnit(u){
+  const el=u.el;if(!el)return;const M=u.M?.model;const job=u.src?.kind==='job';const it=job?TAGS[u.src.tag]:null;
+  const [sc,st]=statusHTML(u);const busy=BUSY.includes(u.status);
+  el.classList.toggle('shut',!!u.shut);
+  const who=job?`<b>${esc(titleCase(it?.desc||M?.title||''))}</b><small>${esc(it?.loc||'')} · Binder ${esc(it?.binder||'?')}, tab ${esc(String(it?.tab||'?').replace(/\s+/,' '))}${it&&it.design!=='Filled'?' · no design data yet':''}</small>`
+    :u.status==='pickform'&&proj.mode==='job'?`<input type="text" list="tagList" data-picktag="1" placeholder="Type the 725 tag" aria-label="725 tag" value="">`
+    :`<select data-act="form" aria-label="Checklist form">${libOptions(u.src?.id)}</select><small>${M?esc(LIBID[u.src.id]?.file||''):''}${u.why?` · ${u.conf?esc(u.conf)+' match: ':''}${esc(u.why)}`:''}</small>`;
+  const tagBox=job?`<div class="tag">${esc(u.tag)}</div>`:`<div class="tag"><input type="text" data-h="tag" value="${esc(u.tag)}" placeholder="TAG" aria-label="Tag / system ID"></div>`;
+  const head=`<div class="uhead">${tagBox}<div class="who">${who}</div><div class="right"><div class="status ${sc}" aria-live="polite">${st}</div><button class="btn ghost xs" data-act="fold" aria-expanded="${!u.shut}">${u.shut?'Open':'Fold'}</button></div></div>`;
+  if(u.shut){el.innerHTML=head;updateDock();return}
+  const flags=(it?.flags||[]).map(f=>`<div class="flag"><b>Check at the walk:</b> ${esc(f.action||f.issue)}</div>`).join('');
+  const meta=M?M.header.filter(h=>['location','control','fixture'].includes(h.key)).map(h=>`<label class="f">${esc(titleCase(h.label))}<input type="text" data-h="${h.key}" value="${esc(u.head[h.key]??h.text)}"></label>`).join(''):'';
+  const gp=u.photos.map((p,i)=>[p,i]).filter(([p])=>!p.sec);
+  const thumbs=gp.length?`<div class="grid2">${gp.map(([p,i],n)=>`<div class="thumb" role="button" tabindex="0" data-view="${i}" aria-label="View photo ${n+1}"><img src="${esc(p.url)}" alt=""><span>${n+1}</span><button class="x" data-rm="${i}" aria-label="Remove photo ${n+1}">×</button></div>`).join('')}</div>`
+    :`<div class="nophoto">${u.restored?'Photos aren\'t kept after the page reloads; values are.':'Unit photos: nameplate, tag, filters, belts. Claude reads them into the form.'}</div>`;
+  const body=!M?(u.src?`<p class="empty">${u.err?esc(u.err):'Loading the form…'}</p>`:`<p class="empty">${u.status==='pickform'?(proj.mode==='job'?'Type the tag above to open its binder sheet.':'Choose the form above.'):'Choose the form above to see its fields.'}</p>`)
+    :`<div class="meta">${meta}</div>${M.sections.map(s=>secHTML(u,s)).join('')}`;
+  el.innerHTML=`${head}${flags}
+  <div class="ubody">
+    <div class="photos"><div class="in">${thumbs}<button class="btn ghost sm add" data-act="addphoto">+ Unit photos</button>
+      <label class="f hint">Note for Claude (optional)<input type="text" data-h="hint" value="${esc(u.hint)}" placeholder="e.g. photo 3 is the exhaust fan motor"></label>
+      ${u.err&&M?`<div class="ainotes err">${esc(u.err)}</div>`:''}${u.ai?`<div class="ainotes"><b>Claude's notes:</b> ${esc(u.ai)}</div>`:''}</div></div>
+    <div class="form">${body}</div>
+  </div>
+  <div class="ufoot">
+    <button class="btn" data-act="dl" ${M&&!busy?'':'disabled'}>Download .docx</button>
+    <button class="btn ghost ai" data-act="reread" ${gp.length&&!busy&&!aiOff?'':'disabled'}>Re-read photos</button>
+    <span class="sp"></span><button class="btn ghost" data-act="remove">${u.src?.kind==='job'?'Close':'Remove'}</button>
+  </div>`;
+  updateDock()}
+function refreshHead(u){const [sc,st]=statusHTML(u);const s=u.el.querySelector('.uhead .status');if(s){s.className='status '+sc;s.innerHTML=st}}
+function refreshSec(u,id){const s=u.M?.model.sections.find(x=>x.id===id);const el=u.el.querySelector(`details[data-sec="${id}"]`);if(s&&el)el.outerHTML=secHTML(u,s);refreshHead(u)}
+function updateDock(){const ready=units.filter(u=>u.M&&!BUSY.includes(u.status));const busy=units.filter(u=>BUSY.includes(u.status)).length;
+  $('#dock').hidden=units.length<2;$('#dockTxt').textContent=`${ready.length} form${ready.length===1?'':'s'} ready${busy?` · ${busy} reading`:''}`;$('#dlAll').disabled=!ready.length}
+
+/* ---------- events ---------- */
+const U=el=>units.find(u=>u.id===el.closest('.unit')?.dataset.u);
+const fieldOf=(u,id)=>u.M?.model.fields[id];
+function rowOf(u,fid){for(const s of u.M.model.sections)for(const r of s.rows||[])if(r.f?.id===fid)return[s,r];return[]}
+$('#units').addEventListener('input',e=>{const t=e.target,u=U(t);if(!u)return;
+  if(t.dataset.notes){u.notes=t.value;save();return}
+  if(t.dataset.h){const k=t.dataset.h;
+    if(k==='tag'){u.tag=t.value.toUpperCase();const p=t.selectionStart;t.value=u.tag;t.setSelectionRange(p,p)}
+    else if(k==='hint')u.hint=t.value;else u.head[k]=t.value;save();return}
+  if(t.dataset.f){const f=t.dataset.f,i=+t.dataset.i;const a=u.vals[f]||(u.vals[f]=[]);a[i]=t.value;u.by.add(f);t.classList.toggle('has',!!t.value);
+    if(u.check.delete(f)){t.closest('.row')?.querySelectorAll('.chk').forEach(x=>x.classList.remove('chk'));t.closest('.row')?.querySelector('em')?.remove()}
+    const sec=t.closest('details.sec');if(sec){const s=u.M.model.sections.find(x=>x.id===sec.dataset.sec);if(s){const [d,tt]=secCount(u,s);const c=sec.querySelector('.cnt');if(c){c.textContent=d+'/'+tt;c.classList.toggle('done',d===tt)}}}
+    refreshHead(u);save()}});
+$('#units').addEventListener('change',e=>{const t=e.target,u=U(t);if(!u)return;
+  if(t.dataset.f&&t.tagName==='SELECT'){u.vals[t.dataset.f]=[t.value];u.by.add(t.dataset.f);t.classList.toggle('has',!!t.value);refreshHead(u);save();return}
+  if(t.dataset.picktag){const hit=JOB?.tags.find(x=>normTag(x.tag)===normTag(t.value));if(!hit){toast('That tag isn\'t on the 725 list.');return}
+    u.src={kind:'job',tag:hit.tag};u.tag=hit.tag;u.err='';u.status='manual';loadUnit(u).then(()=>{if(u.transcript&&!aiOff)mapUnit(u)});return}
+  if(t.dataset.act==='form'){u.src=t.value?{kind:'lib',id:t.value}:null;u.vals={};u.by=new Set();u.check=new Set();u.why='';u.head={};if(u.status==='pickform'||u.status==='error')u.status='manual';
+    loadUnit(u).then(()=>{if(u.src&&u.transcript&&!aiOff)mapUnit(u)})}});
+$('#units').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sec'))return;const u=U(d);if(!u)return;u.closed=u.closed||new Set();d.open?u.closed.delete(d.dataset.sec):u.closed.add(d.dataset.sec)},true);
+$('#units').addEventListener('click',async e=>{const t=e.target.closest('button,[data-view]');if(!t)return;const u=U(t);if(!u)return;
+  if(t.closest('summary')&&t.tagName==='BUTTON')e.preventDefault();
+  if(t.dataset.rm!==undefined){e.stopPropagation();e.preventDefault();const p=u.photos.splice(+t.dataset.rm,1)[0];if(p)URL.revokeObjectURL(p.url);renderUnit(u);return}
+  if(t.dataset.view!==undefined){e.preventDefault();openViewer(u,+t.dataset.view);return}
+  if(t.dataset.yn){const f=fieldOf(u,t.dataset.yn);const cur=(u.vals[f.id]||[])[0];const v=cur===t.dataset.v?'':t.dataset.v;u.vals[f.id]=[v];u.by.add(f.id);
+    const [s,r]=rowOf(u,f.id);if(v&&r?.d&&!hasVal(u.vals[r.d.id]))u.vals[r.d.id]=[walkDate()];
+    const row=t.closest('.row');row.outerHTML=rowHTML(u,s,r);const [d,tt]=secCount(u,s);const c=u.el.querySelector(`details[data-sec="${s.id}"] .cnt`);if(c){c.textContent=d+'/'+tt;c.classList.toggle('done',d===tt)}
+    refreshHead(u);save();if(v==='NO')u.el.querySelector(`[data-row="${f.id}"] .cm`)?.focus();return}
+  if(t.dataset.com){(u.openCom||(u.openCom=new Set())).add(t.dataset.com);const [s,r]=rowOf(u,t.dataset.com);t.closest('.row').outerHTML=rowHTML(u,s,r);u.el.querySelector(`[data-row="${t.dataset.com}"] .cm`)?.focus();return}
+  if(t.dataset.bulk){const s=u.M.model.sections.find(x=>x.id===t.dataset.s);for(const r of s.rows){if(r.kind!=='check'||hasVal(u.vals[r.f.id]))continue;u.vals[r.f.id]=[t.dataset.bulk];u.by.add(r.f.id);if(r.d&&!hasVal(u.vals[r.d.id]))u.vals[r.d.id]=[walkDate()]}refreshSec(u,s.id);save();return}
+  if(t.dataset.secphoto){addTarget={u,sec:t.dataset.secphoto};pickMode='add';fileIn.click();return}
+  const a=t.dataset.act;
+  if(a==='stop'){u.ctl?.abort();const qi=queue.indexOf(u);if(qi>=0)queue.splice(qi,1);u.status='stopped';renderUnit(u)}
+  else if(a==='fold'){u.shut=!u.shut;renderUnit(u);save()}
+  else if(a==='addphoto'){addTarget={u,sec:''};pickMode='add';fileIn.click()}
+  else if(a==='reread'){u.restored=false;queueRead(u,true)}
+  else if(a==='remove'){if(u.src?.kind!=='job'&&!confirmRemove(u,t))return;flushSave();u.ctl?.abort();units.splice(units.indexOf(u),1);u.photos.forEach(p=>URL.revokeObjectURL(p.url));u.el.remove();save();updateDock();syncEmpty()}
+  else if(a==='dl'){t.disabled=true;try{await downloadUnit(u)}finally{t.disabled=false}}});
+function confirmRemove(u,t){const [d]=progress(u);if(!d||t.dataset.sure)return true;t.dataset.sure='1';t.textContent='Tap again to remove';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='Remove'}},3500);return false}
+$('#units').addEventListener('keydown',e=>{const t=e.target;if(t.dataset?.view!==undefined&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openViewer(U(t),+t.dataset.view)}});
+
+/* ---------- photo viewer ---------- */
+const viewer=$('#viewer');let lastFocus=null;
+function openViewer(u,i){const p=u.photos[i];if(!p)return;lastFocus=document.activeElement;$('#vImg').src=p.url;const sec=p.sec&&u.M?.model.sections.find(s=>s.id===p.sec);
+  $('#vCap').textContent=`${u.tag||'Unit'} · ${sec?titleCase(sec.title):'photo'} · tap to zoom`;viewer.classList.remove('zoom');viewer.hidden=false;$('#vClose').focus()}
+function closeViewer(){viewer.hidden=true;$('#vImg').removeAttribute('src');lastFocus?.focus?.()}
+$('#vClose').onclick=closeViewer;$('#vImg').onclick=()=>viewer.classList.toggle('zoom');
+viewer.addEventListener('click',e=>{if(e.target.classList.contains('stage'))closeViewer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!viewer.hidden)closeViewer()});
+
+/* ---------- output ---------- */
+const clean=s=>String(s).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
+function fileName(u){return u.src.kind==='job'?clean(u.tag)+'.docx':clean(`${u.tag||'UNTAGGED'} - ${titleCase(u.M.model.title)} Pre-Func`)+'.docx'}
+async function buildDocx(u){const {parts,order,model}=u.M;const job=u.src.kind==='job';
+  const head=Object.assign({},u.head,{tag:u.tag,commissioned:proj.by||u.head.commissioned});
+  if(!job){head.project=proj.project;head.job=proj.job}
+  const designAddrs=[];
+  if(!job&&proj.design)for(const s of model.sections)if(s.kind==='np')for(const r of s.rows)if(r.dAddr&&r.f&&hasVal(u.vals[r.f.id]))designAddrs.push([r.dAddr,r.f.kind==='opt'?u.vals[r.f.id][0]:compose(blanks(r.design)?r.design:r.f.tpl,u.vals[r.f.id])]);
+  const r=await fillDocx(parts,order,model,u.vals,head,u.notes,{designAddrs});if(r.missed)console.warn('cells not found',r.missed);return r.blob}
+async function saveFile(name,blob){
+  if(!downloads){if(window.claude){toast('Downloads aren\'t available in this view. Open the page in claude.ai to save files.');return}
+    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Saved '+name);return}
+  try{await downloads.save({filename:name,data:blob});toast('Saved '+name)}
+  catch(e){if(e?.code==='declined')return;toast(e?.code==='rate_limited'?'Another save is still open. Try again in a moment.':e?.code==='host_unavailable'?'This app can\'t save files. Open the page in a browser to save.':'Couldn\'t save the file here.')}}
+async function downloadUnit(u){try{await saveFile(fileName(u),await buildDocx(u))}catch(e){toast('Couldn\'t build the form. Check your connection and try again.')}}
+$('#dlAll').onclick=async()=>{const b=$('#dlAll');b.disabled=true;try{
+  const ready=units.filter(u=>u.M&&!BUSY.includes(u.status));const used=new Set(),files=[];
+  for(const u of [...ready].reverse()){let n=fileName(u),k=2;while(used.has(n))n=n.replace(/( \(\d+\))?\.docx$/,` (${k++}).docx`);used.add(n);files.push({name:n,data:new Uint8Array(await (await buildDocx(u)).arrayBuffer())})}
+  const d=new Date(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  await saveFile(clean(`Pre-Func ${proj.mode==='job'?'725 12th Street':(proj.project||'forms')} ${ds}`)+'.zip',await buildZip(files,false))}
+  catch(e){toast('Couldn\'t build the zip. Try again.')}finally{b.disabled=false}};
+
+
+/* ---------- team sync through a private GitHub repository ---------- */
+const SY=Object.assign({repo:'',token:'',branch:'',seen:{},hash:{},last:0,lastMsg:''},store.get('pf-sync',{}));
+const saveSY=()=>store.set('pf-sync',SY);
+const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v??null);
+const hashStr=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+':'+s.length};
+const pathFor=k=>'data/'+k.replace(/[^A-Za-z0-9._()\/-]/g,'_')+'.json';
+const recCore=r=>{const o=Object.assign({},r);delete o.prog;delete o.updatedBy;return stable(o)};
+function mergeRec(a,b){if(!a)return b;if(!b)return a;const m=Object.assign({},a,{vals:{},ft:{},head:{},ht:{},check:[]});
+  for(const k of new Set([...Object.keys(a.vals||{}),...Object.keys(b.vals||{})])){const ta=(a.ft||{})[k]||0,tb=(b.ft||{})[k]||0;const w=tb>ta?b:a;if(w.vals&&k in w.vals){m.vals[k]=w.vals[k];m.ft[k]=Math.max(ta,tb);if((w.check||[]).includes(k))m.check.push(k)}}
+  for(const k of new Set([...Object.keys(a.head||{}),...Object.keys(b.head||{})])){const ta=(a.ht||{})[k]||0,tb=(b.ht||{})[k]||0;const w=tb>ta?b:a;if(w.head&&k in w.head){m.head[k]=w.head[k];m.ht[k]=Math.max(ta,tb)}}
+  if((b.nt||0)>(a.nt||0)){m.notes=b.notes;m.nt=b.nt}
+  const newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a;m.updatedAt=newer.updatedAt||0;m.updatedBy=newer.updatedBy||'';m.prog=newer.prog||a.prog||b.prog;
+  return m}
+function syncUI(){const lbl=$('#syncInfo');if(!lbl)return;
+  if(!SY.repo||!SY.token){lbl.textContent='Not set up yet. Tap to set up';return}
+  const pend=Object.keys(RECS).filter(k=>hashStr(recCore(RECS[k]))!==SY.hash[pathFor(k)]).length;
+  lbl.textContent=(SY.last?'Last synced '+new Date(SY.last).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Never synced')+(pend?` · ${pend} unit${pend===1?'':'s'} to send`:' · up to date')}
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+SY.repo+path,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opt.body?{'Content-Type':'application/json'}:{})}));
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;try{e.body=await r.json()}catch(x){}throw e}
+  return r.status===204?null:r.json()}
+const b64utf8=b=>new TextDecoder().decode(b64bytes(String(b).replace(/\s/g,'')));
+let syncing=false;
+async function syncNow(){
+  if(syncing)return;if(!SY.repo||!SY.token){$('#syncPanel').hidden=false;$('#sRepo').focus();return}
+  if(!navigator.onLine){toast('No connection. Your work is saved on this iPad; sync when you\'re back online.');return}
+  syncing=true;const btn=$('#syncBtn');btn.classList.add('busy');$('#syncLbl').textContent='Syncing…';
+  flushSave();let pulled=0,sent=0;
+  try{
+    if(!SY.branch){const info=await gh('');SY.branch=info.default_branch||'main'}
+    for(let attempt=0;attempt<4;attempt++){
+      let head;try{head=(await gh('/git/ref/heads/'+SY.branch)).object.sha}catch(e){if(e.status===409||e.status===404)throw Object.assign(new Error('empty'),{empty:true});throw e}
+      const commit=await gh('/git/commits/'+head);const tree=await gh('/git/trees/'+commit.tree.sha+'?recursive=1');
+      const remote={};for(const t of tree.tree||[])if(t.type==='blob'&&/^data\/.*\.json$/.test(t.path))remote[t.path]=t.sha;
+      const remoteRec={};
+      for(const [path,sha] of Object.entries(remote)){if(SY.seen[path]===sha)continue;
+        const b=await gh('/git/blobs/'+sha);let r;try{r=JSON.parse(b64utf8(b.content))}catch(e){continue}remoteRec[path]=r;
+        const k=r.key;if(!k)continue;const before=RECS[k]?recCore(RECS[k]):'';const m=mergeRec(RECS[k],r);RECS[k]=m;if(recCore(m)!==before)pulled++;
+        const u=units.find(x=>recKey(x)===k);if(u){const keep={photos:u.photos};hydrate(u,m);Object.assign(u,keep);renderUnit(u)}
+        SY.seen[path]=sha;SY.hash[path]=hashStr(recCore(r))}
+      store.set('pf2-recs',RECS);
+      const out=Object.keys(RECS).filter(k=>hashStr(recCore(RECS[k]))!==SY.hash[pathFor(k)]);
+      if(!out.length){saveSY();break}
+      const entries=[];const newHash={};
+      for(const k of out){const content=JSON.stringify(RECS[k]);const blob=await gh('/git/blobs',{method:'POST',body:JSON.stringify({content,encoding:'utf-8'})});const p=pathFor(k);entries.push({path:p,mode:'100644',type:'blob',sha:blob.sha});newHash[p]=[blob.sha,hashStr(recCore(RECS[k]))]}
+      const nt=await gh('/git/trees',{method:'POST',body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
+      const nc=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:`${proj.by||'iPad'}: ${out.length} unit${out.length===1?'':'s'} (${out.slice(0,6).map(k=>k.split('/').pop()).join(', ')}${out.length>6?'…':''})`,tree:nt.sha,parents:[head]})});
+      try{await gh('/git/refs/heads/'+SY.branch,{method:'PATCH',body:JSON.stringify({sha:nc.sha,force:false})})}
+      catch(e){if(e.status===422&&attempt<3)continue;throw e}
+      for(const [p,[sha,h]] of Object.entries(newHash)){SY.seen[p]=sha;SY.hash[p]=h}
+      sent=out.length;saveSY();break}
+    SY.last=Date.now();saveSY();
+    toast(pulled||sent?`Synced: ${pulled} unit${pulled===1?'':'s'} updated from the team, ${sent} sent`:'Synced. Everything is up to date.');
+    if(pType.value)pType.dispatchEvent(new Event('change'));
+  }catch(e){
+    toast(e.empty?'The data repository is empty. On GitHub, add a README to it once, then sync again.':e.status===401?'GitHub rejected the token. Check it in Sync settings.':e.status===404||e.status===403?'Can\'t reach that repository with this token. Check the name and that the token has Contents: Read and write.':'Sync didn\'t finish. Your work is safe on this iPad; try again.');
+  }finally{syncing=false;btn.classList.remove('busy');$('#syncLbl').textContent='Sync with team';syncUI()}
+}
+$('#syncBtn').onclick=syncNow;
+$('#syncSet').onclick=()=>{const p=$('#syncPanel');p.hidden=!p.hidden;$('#sRepo').value=SY.repo;$('#sTok').value=SY.token?'••••••••':''};
+$('#sCancel').onclick=()=>{$('#syncPanel').hidden=true};
+$('#sForget').onclick=()=>{SY.token='';SY.repo='';SY.seen={};SY.hash={};SY.branch='';saveSY();$('#syncPanel').hidden=true;syncUI();toast('Sync settings removed from this iPad.')};
+$('#sSave').onclick=()=>{const repo=$('#sRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');const tok=$('#sTok').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Enter the repository as owner/name.');return}
+  if(repo!==SY.repo){SY.seen={};SY.hash={};SY.branch=''}SY.repo=repo;if(tok&&!/^•+$/.test(tok))SY.token=tok;
+  if(!SY.token){toast('Paste the access token.');return}saveSY();$('#syncPanel').hidden=true;syncNow()};
+setInterval(syncUI,30000);
+
+/* ---------- start ---------- */
+if(window.claude)document.body.classList.add('claude');
+if(!window.claude){document.body.classList.add('noai');$('#lede').textContent='Pick a unit to open its binder sheet and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Each field has a How to fill guide. Download the completed Word form when you\'re done.'}
+setMode(proj.mode==='lib'?'lib':'job');
+if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{
+  try{const [j,l]=await Promise.all([getJson('job725/index.json'),getJson('forms/list.json')]);JOB=j;LIB=l;
+    for(const t of JOB.tags)TAGS[t.tag]=t;for(const f of LIB)LIBID[f.id]=f;fillTypes();
+    $('#tagList').innerHTML=JOB.tags.map(t=>`<option value="${esc(t.tag)}">${esc(titleCase(t.desc))} · ${esc(t.loc)}</option>`).join('')}
+  catch(e){banner('The form library didn\'t load. Reload the page.');return}
+  for(const o of store.get('pf2-units',[])){if(!o||!o.id)continue;
+    const u=Object.assign({head:{},vals:{},notes:'',ai:'',hint:''},o,{photos:[],check:new Set(o.check||[]),by:new Set(o.by||[]),restored:true,el:null,ctl:null,M:null,secBusy:{}});
+    if(['queued','reading','mapping','stopped','error'].includes(u.status))u.status='manual';
+    snap(u);units.push(u);const el=document.createElement('article');el.className='unit';el.dataset.u=u.id;u.el=el;$('#units').append(el);
+    if(u.src)loadUnit(u);else renderUnit(u)}
+  syncUI();
+  syncEmpty();
+  const cl=window.claude;
+  if(!cl){aiOff='standalone';return}
+  const [s,d]=cl?await Promise.all([cl.use('sample').catch(()=>null),cl.use('downloads').catch(()=>null)]):[null,null];
+  sample=s;downloads=d;
+  if(!sample){setAiOff('Claude isn\'t available in this view, so photos can\'t be read here. Open this page in claude.ai or the Claude app to read plates; you can still fill forms by hand.');return}
+  imgLim=(await sample.limits().catch(()=>null))?.images||null;
+  if(!imgLim)setAiOff('This view can\'t send photos to Claude. Open this page in claude.ai or the Claude app to read plates; you can still fill forms by hand.');
+})();
+}
+</script>
+</body>
+</html>
