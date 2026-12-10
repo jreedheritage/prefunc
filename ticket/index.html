@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily service ticket</title>
+<meta name="claude:search" content="Heritage Mechanical daily service ticket app. A technician describes the job or adds photos, Claude fills the ticket, hours and totals add up, technician and customer sign on screen, and it saves the finished company PDF. Navy form bars on white. Also: work order, service report, field ticket, time and material ticket.">
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Service Ticket"><meta name="theme-color" content="#1f3a5f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jobsite tool, sister to the pre-func app: plain, quick, trustworthy
+   IDEA: the company's own paper ticket, working
+   PICTURE: the ticket itself, with its navy section bars
+   COLOUR and TYPE: form navy on white, highlighter yellow on values Claude filled; Barlow Condensed, Barlow
+   LAYOUT: title and ticket picker, tell-Claude panel, the ticket, a docked total with Save PDF */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111519);--card:light-dark(#fff,#191e24);--ink:light-dark(#171c22,#edf0f3);--mute:light-dark(#56606b,#a5afba);--line:light-dark(#c9d0d8,#38424d);--cell:light-dark(#e7edf6,#222b36);--navy:light-dark(#1f3a5f,#2c5285);--link:light-dark(#1f3a5f,#a9c8f2);--hi:light-dark(#fff0a0,#4b4212);--bad:light-dark(#a61b1b,#ff8d8d);--ok:light-dark(#1d6b3a,#79d9a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:clamp(18px,3vw,36px) max(3vw,14px) 130px}
+input,select,textarea,button{font:inherit;color:inherit}
+input:not([type=checkbox],[type=file]),select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:16px;font-weight:400}
+textarea{resize:vertical;display:block}:disabled{opacity:.75}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--link) 55%,transparent);outline-offset:1px}
+.btn{min-height:44px;padding:0 16px;border-radius:7px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:default}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.small{font-size:14px;color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px 28px;align-items:end;margin-bottom:20px}
+header h1{font-size:clamp(34px,5vw,46px);line-height:1.05}
+.pick{display:grid;gap:8px}
+@media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+  <div><h1>Daily service ticket</h1><p class="small" id="saved" role="status">Heritage Mechanical</p></div>
+  <div class="pick"><select id="list" aria-label="Open a ticket"></select>
+    <div class="acts"><button class="btn" id="new">New ticket</button><button class="btn g" id="copy">Copy for another day</button><button class="btn g" id="del">Delete</button></div></div>
+</header>
+
+<style>
+.tell{border:1px solid var(--line);border-radius:10px;background:var(--cell);padding:16px;display:grid;gap:12px;margin-bottom:24px}
+.tell h2{font-size:24px;line-height:1.15}
+.ths{display:flex;flex-wrap:wrap;gap:8px}.ths div{position:relative;width:88px;height:66px}.ths img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.ths button{position:absolute;right:0;top:0;width:32px;height:32px;border:0;border-radius:0 6px 0 8px;background:#000b;color:#fff;cursor:pointer}
+.msg{padding:10px 12px;border-radius:6px;background:var(--card);border:1px solid var(--line);white-space:pre-line}
+.msg.bad{color:var(--bad)}
+</style>
+<section class="tell" id="tell" hidden>
+  <h2>Tell Claude about the job</h2>
+  <textarea id="say" rows="4" aria-label="Job notes" placeholder="Example: At Oak Street Medical for a no-cool call on RTU-2, 7 to 3:30 with a half hour lunch. Found a bad condenser fan motor and capacitor, replaced both, checked charge, running fine. Used one motor and one 45/5 cap."></textarea>
+  <div class="ths" id="ths"></div>
+  <div class="acts"><button class="btn" id="go">Fill the ticket</button><button class="btn g" id="addPh">Add photos</button><button class="btn g" id="mic" hidden>Talk</button><button class="btn g" id="undo" hidden>Undo fill</button></div>
+  <p class="small">Photos can be handwritten notes, part boxes, packing slips or a nameplate. Claude only fills blanks, and marks what it filled in yellow for you to check.</p>
+  <div class="msg" id="msg" role="status" hidden></div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
+</section>
+
+<style>
+fieldset{border:0;margin:0;padding:0}
+.bar{background:var(--navy);color:#fff;font-size:19px;font-weight:600;padding:5px 12px;margin:26px 0 12px;border-radius:3px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+label.f{display:grid;gap:3px;font-size:14px;font-weight:600;align-content:start}
+.ai{background:var(--hi)!important}
+.cks{display:flex;flex-wrap:wrap;gap:8px}
+.ck{display:flex;gap:8px;align-items:center;min-height:44px;padding:4px 14px 4px 10px;border:1px solid var(--line);border-radius:7px;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--navy);margin:0;flex:none}.ck:has(:checked){border-color:var(--link);background:var(--cell)}.ck.ai:has(:checked){background:var(--hi)}
+.st{margin:14px 0 8px;font-weight:600}
+.r{display:grid;gap:8px 10px;align-items:end;padding:10px 0 12px;border-bottom:1px solid var(--line)}
+.r label.f{font-size:13px}.r .amt{display:grid;gap:3px;font-size:13px;font-weight:600;text-align:right}.r output{min-height:44px;display:flex;align-items:center;justify-content:flex-end;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r .x{width:44px;height:44px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer}
+.lab{grid-template-columns:repeat(24,minmax(0,1fr))}
+.lab>*{grid-column:span 4}.lab>.n{grid-column:span 12}.lab>.t{grid-column:span 6}.lab>.amt{grid-column:span 6}.lab>.xx{grid-column:span 2}
+.mat{grid-template-columns:70px minmax(0,1fr) minmax(0,2.2fr) 105px 100px 44px}
+.eq{grid-template-columns:minmax(0,1fr) 90px 105px 100px 44px}
+.sumr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;align-items:center;margin-top:12px}
+.sumr b{font-variant-numeric:tabular-nums}
+.ot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-top:12px;color:var(--mute)}.ot input,.ot select{width:auto!important}.ot input{max-width:74px}
+.tot{width:100%;border-collapse:collapse}.tot td{border:1px solid var(--line);padding:8px 12px}.tot td:first-child{background:var(--cell);font-weight:600}.tot td:last-child{text-align:right;font-variant-numeric:tabular-nums;width:45%}
+.tot tr:last-child td{background:var(--navy);color:#fff;font-weight:600;font-size:19px}
+.sig{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;align-content:start}.sig h3{font-size:20px}
+.sigb{height:96px;border:1px dashed var(--line);border-radius:6px;background:#fff;color:#1f3a5f;cursor:pointer;width:100%;font-weight:600;padding:4px}.sigb svg{width:100%;height:100%}
+.clk{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:20px}.clk .btn{min-height:60px;min-width:200px;font-size:20px}.clk .on{background:#b3261e;border-color:#b3261e}.clk span{flex:1 1 220px}
+.send{margin-top:24px;display:grid;gap:8px;text-align:center}.send .btn{min-height:60px;font-size:20px}.mail{display:flex;gap:10px;justify-content:center}.mail .btn,.send .sig .btn{min-height:44px;font-size:16px}.send .need{color:var(--bad);font-weight:600}
+.lock{margin:20px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+@media(max-width:700px){.g4,.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g2.one{grid-template-columns:minmax(0,1fr)}.lab>.n{grid-column:1/-1}.lab>.t{grid-column:span 12}.lab>*{grid-column:span 8}.lab>.amt{grid-column:span 11}.lab>.xx{grid-column:span 5}
+ .mat{grid-template-columns:105px minmax(0,1fr) 44px}.mat>:nth-child(2){grid-column:2/4}#cust{grid-template-columns:minmax(0,1fr)}.mat>:nth-child(3){grid-column:1/-1}.mat>:nth-child(4){grid-column:1}.mat>.amt{grid-column:2}.mat>.xx{grid-column:3}
+ .eq{grid-template-columns:80px 100px minmax(0,1fr) 44px}.eq>:first-child{grid-column:1/-1}}
+</style>
+<main>
+<div class="lock" id="lock" hidden><span id="lockMsg"></span><button class="btn g" id="unlock">Clear customer signature and edit</button></div>
+<fieldset id="body">
+  <div class="clk"><button class="btn" id="clock">Start time</button><span id="clkMsg" role="status"></span></div>
+  <div class="g4" id="top"></div>
+  <h2 class="bar">Customer &amp; site</h2><div class="g2" id="cust"></div>
+  <h2 class="bar">Service type</h2><div class="cks" id="type"></div>
+  <h2 class="bar">Description of work</h2><div id="desc" style="display:grid;gap:12px"></div>
+  <p class="st">Status at end of day</p><div class="cks" id="status"></div>
+  <h2 class="bar">Labor</h2><div id="lab"></div>
+  <div class="sumr"><button class="btn g" data-add="lab">Add a technician</button><span>Total labor <b id="sLab"></b></span></div>
+  <div class="ot"><label for="otAfter">Overtime starts after</label><input id="otAfter" inputmode="decimal"><span>hours a day, at</span><input id="otMult" inputmode="decimal" aria-label="Overtime multiplier"><span>times the rate</span></div>
+  <h2 class="bar">Materials &amp; parts</h2><div id="mat"></div>
+  <div class="sumr"><button class="btn g" data-add="mat">Add a part</button><span>Total materials <b id="sMat"></b></span></div>
+  <h2 class="bar">Equipment &amp; travel</h2><div id="eq"></div>
+  <div class="sumr"><button class="btn g" data-add="eq">Add an item</button><span>Total equipment &amp; travel <b id="sEq"></b></span></div>
+  <h2 class="bar">Notes &amp; totals</h2>
+  <div class="g2 one"><div id="notes"></div><div><table class="tot"><tbody id="tot"></tbody></table>
+    <div class="ot"><label for="taxRate">Tax rate %</label><input id="taxRate" inputmode="decimal"><label for="taxOn">on</label><select id="taxOn"><option value="mat">materials only</option><option value="all">the whole subtotal</option></select></div></div></div>
+  <h2 class="bar">Safety check</h2><div class="cks" id="safe"></div>
+</fieldset>
+<h2 class="bar">Sign-off</h2>
+<p class="small" style="margin-bottom:12px">By signing, the customer confirms the work and hours listed above were performed.</p>
+<fieldset class="g2 one" id="sign"></fieldset>
+<div class="send"><button class="btn" id="submit">Submit ticket</button><p class="small" id="subMsg" role="status"></p>
+  <div class="mail" id="mail" hidden><button class="btn g" id="resend" hidden>Send now</button><button class="btn g" id="mailSet">Email setup</button></div>
+  <div class="sig" id="mailBox" hidden style="text-align:left"><h3>Email setup</h3><p class="small">Paste the send link from your Google mail script. Each device needs it once. The script holds the list of addresses, so tickets only go to the people on it.</p>
+    <label class="f">Send link<input id="mailUrl" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="acts"><button class="btn" id="mailOk">Save and send a test</button><button class="btn g" id="mailX">Close</button></div><p class="small" id="mailMsg" role="status"></p></div></div>
+</main>
+</div>
+
+<style>
+.dock{position:fixed;inset:auto 0 0;display:flex;gap:10px 18px;justify-content:center;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:4}
+.dock span{font-size:14px;color:var(--mute);max-width:56ch}.dock b{font-size:20px;white-space:nowrap}.dock .btn{flex:none}
+dialog{width:min(820px,calc(100vw - 20px));border:0;border-radius:12px;padding:18px;background:var(--card);color:var(--ink)}dialog::backdrop{background:#000a}
+dialog h2{font-size:26px}dialog canvas{display:block;width:100%;height:min(260px,38vh);background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;margin:12px 0}
+.rev{max-height:30vh;overflow:auto;white-space:pre-line;font-size:15px;margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;max-width:92vw}
+@media(max-width:600px){.dock span{font-size:13px;flex:1}}
+</style>
+<div class="dock"><b id="dTot"></b><span id="miss"></span><button class="btn" id="pdf">Save PDF</button></div>
+<dialog id="pad" aria-labelledby="padH"><h2 id="padH"></h2><p class="rev" id="rev"></p><canvas id="cv" aria-label="Sign here with a finger or pencil"></canvas>
+  <div class="acts"><button class="btn" id="padOk">Use signature</button><button class="btn g" id="padClr">Clear</button><button class="btn g" id="padX">Cancel</button></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<datalist id="dlCust"></datalist><datalist id="dlTech"></datalist>
+
+<script src="pdf-lib.min.js"></script>
+<script src="pdf.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const clone=o=>JSON.parse(JSON.stringify(o)),p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},nowT=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||''),isT=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
+const fD=s=>isD(s)?`${s.slice(5,7)}/${s.slice(8)}/${s.slice(0,4)}`:'',dayOf=s=>isD(s)?new Date(s+'T12:00').toLocaleDateString('en-US',{weekday:'long'}):'';
+const fT=s=>isT(s)?`${(+s.slice(0,2)%12)||12}:${s.slice(3)} ${+s.slice(0,2)<12?'AM':'PM'}`:'';
+const num=s=>{const t=String(s??'').replace(/[$,\s]/g,'');return /^-?(\d+\.?\d*|\.\d+)$/.test(t)?+t:null};
+const cents=n=>Math.round((n+Number.EPSILON*Math.sign(n))*100+1e-7)/100;
+const money=n=>n==null?'':'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- the form: names match the fields in ticket.pdf ---------- */
+const F={top:[['Ticket','Ticket #'],['Date','Date','date'],['Arrival_Time','Arrival time','time'],['Work_Order_PO','Work order / PO #'],['Weather_Conditions','Weather / conditions']],
+ cust:[['Customer_Name','Customer name','','dlCust'],['Contact_Person','Contact person'],['Phone','Phone','tel'],['Email','Email','email'],['Site_Address','Site address'],['Job_Project','Job / project'],['Billing_Address','Billing address'],['Unit_Equip_ID','Unit / equip. ID']],
+ desc:[['Reported_problem_request','Reported problem / request','area',2],['Work_performed','Work performed','area',6]],notes:[['Notes_Recommendations','Notes & recommendations','area',8]]};
+const C={type:[['chk_Scheduled_maintenance','Scheduled maintenance'],['chk_Repair','Repair'],['chk_Installation','Installation'],['chk_Inspection','Inspection'],['chk_Emergency_call','Emergency call'],['chk_Warranty','Warranty'],['chk_Other','Other']],
+ status:[['chk_Completed','Completed'],['chk_Return_required','Return required'],['chk_Parts_on','Parts on order'],['chk_Customer_action','Customer action needed']],
+ safe:[['chk_Job_hazard','Job hazard review done'],['chk_PPE_used','PPE used'],['chk_Lockout_tagout_if','Lockout/tagout (if needed)'],['chk_Work_area','Work area left clean & safe']]};
+const SIGN=[['Technician_Signature','Technician',[['Printed_Name','Printed name','','dlTech'],['Date_2','Date','date'],['Time_Out','Time out','time']]],['Customer_Signature','Customer',[['Printed_Name_2','Printed name'],['Title','Title'],['Date_3','Date','date']]]];
+const R={lab:[['name','Technician','n','dlTech'],['in','Time in','t time'],['out','Time out','t time'],['brk','Break, min','num'],['reg','Reg. hrs','num'],['ot','OT hrs','num'],['rate','Rate $/hr','num']],
+ mat:[['qty','Qty','num'],['part','Part #',''],['desc','Description',''],['price','Unit price','num']],eq:[['item','Equipment, vehicle, mileage or trip charge',''],['qty','Hrs / qty','num'],['rate','Rate','num']]};
+
+/* ---------- tickets ---------- */
+const T=store.get('st-tickets',{});let t=null,armed=null;
+const pref=store.get('st-pref',{otAfter:'8',otMult:'1.5',taxRate:'',taxOn:'mat',tech:''});
+const blank=()=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),made:Date.now(),at:0,f:{Date:today(),Printed_Name:pref.tech||''},c:{},lab:[{name:pref.tech||''}],mat:[{}],eq:[{}],sig:{},ai:[],otAfter:pref.otAfter,otMult:pref.otMult,taxRate:pref.taxRate,taxOn:pref.taxOn});
+const live=()=>Object.values(T).filter(x=>!x.gone).sort((a,b)=>(b.f.Date||'').localeCompare(a.f.Date||'')||b.made-a.made);
+const used=r=>Object.values(r).some(v=>String(v??'').trim());
+const locked=()=>!!(t.sub||t.sig.Customer_Signature);let missing=[];const when=n=>new Date(n).toLocaleString('en-US',{month:'numeric',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+let saveT;function touch(){t.at=Date.now();T[t.id]=t;clearTimeout(saveT);saveT=setTimeout(flush,400)}
+function flush(){clearTimeout(saveT);const ok=store.set('st-tickets',T);store.set('st-pref',pref);store.set('st-open',t.id);$('#saved').textContent=!t.at?'New ticket':cloud?(cloudErr||'Saved to your Claude account'):ok?'Saved on this device':'This browser isn\'t saving tickets. Save the PDF before you leave.';drawList();push()}
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+function drawList(){const l=live();if(!l.some(x=>x.id===t.id))l.unshift(t);
+  $('#list').innerHTML=l.map(x=>`<option value="${esc(x.id)}"${x.id===t.id?' selected':''}>${esc([fD(x.f.Date)||'No date',x.f.Customer_Name||'New ticket',x.f.Ticket&&'#'+x.f.Ticket,x.sub?(x.q?'waiting to send':'submitted'):x.sig.Customer_Signature&&'signed'].filter(Boolean).join(' · '))}</option>`).join('');
+  const uniq=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  $('#dlCust').innerHTML=uniq(l.map(x=>x.f.Customer_Name));$('#dlTech').innerHTML=uniq(l.flatMap(x=>x.lab.map(r=>r.name)))}
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4500)}
+
+const SA=!window.claude;let mailUrl=SA?store.get('st-mail',''):'';
+const subText=()=>t.q?'Submitted '+when(t.sub)+'. Not emailed yet'+(sendErr?': '+sendErr:'. It sends when this device is online and the app is open.'):(t.sent===t.sub?'Submitted and emailed ':'Submitted ')+when(t.sub)+'. Reopen it at the top of the ticket to make changes.';let sendErr='';
+const subSay=(m,need)=>{const e=$('#subMsg');e.textContent=m||(SA&&mailUrl?'Emails the finished PDF to the office list.':'Saves the finished PDF and marks this ticket submitted.'+(SA?' Email isn\'t set up on this device yet.':''));e.classList.toggle('need',!!need)};
+/* ---------- math ---------- */
+function autoHrs(r,x=t){if(!isT(r.in)||!isT(r.out))return null;const m=s=>+s.slice(0,2)*60+ +s.slice(3);let d=m(r.out)-m(r.in);if(d<0)d+=1440;d=Math.max(0,d-(num(r.brk)||0))/60;
+  const lim=num(x.otAfter),reg=lim==null?d:Math.min(d,lim);return {reg:String(cents(reg)),ot:cents(d-reg)?String(cents(d-reg)):''}}
+const amt={lab:r=>{const a=num(r.reg),b=num(r.ot),q=num(r.rate);return q==null||(a==null&&b==null)?null:cents((a||0)*q+(b||0)*q*(num(t.otMult)??1))},mat:r=>num(r.qty)==null||num(r.price)==null?null:cents(num(r.qty)*num(r.price)),eq:r=>num(r.qty)==null||num(r.rate)==null?null:cents(num(r.qty)*num(r.rate))};
+function totals(){const s=k=>{const a=t[k].map(amt[k]).filter(v=>v!=null);return a.length?cents(a.reduce((x,y)=>x+y,0)):null};const lab=s('lab'),mat=s('mat'),eq=s('eq');
+  const sub=[lab,mat,eq].every(v=>v==null)?null:cents((lab||0)+(mat||0)+(eq||0)),rt=num(t.taxRate);const tax=sub==null||rt==null?null:cents((t.taxOn==='all'?sub:(mat||0))*rt/100);
+  return {lab,mat,eq,sub,tax,due:sub==null?null:cents(sub+(tax||0))}}
+function calc(){const s=totals(),d=v=>v==null?'–':money(v);for(const k in R)$$('#'+k+' .r').forEach((e,i)=>e.querySelector('output').textContent=d(amt[k](t[k][i])));
+  $('#sLab').textContent=d(s.lab);$('#sMat').textContent=d(s.mat);$('#sEq').textContent=d(s.eq);
+  $('#tot').innerHTML=[['Labor',s.lab],['Materials & parts',s.mat],['Equipment & travel',s.eq],['Subtotal',s.sub],['Tax',s.tax],['Total due',s.due]].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${d(b)}</td></tr>`).join('');
+  $('#dTot').textContent=s.due==null?'':money(s.due);
+  const bad=$$('#body input.num,#taxRate,#otAfter,#otMult').filter(e=>e.value.trim()&&num(e.value)==null);$$('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));bad.forEach(e=>e.setAttribute('aria-invalid','true'));
+  const unpriced=['mat','eq'].some(k=>t[k].some(r=>used(r)&&amt[k](r)==null))||t.lab.some(r=>used(r)&&amt.lab(r)==null);
+  drawClock();const m=[onClock().length&&'time out',!t.f.Customer_Name&&'customer',!t.f.Work_performed&&'work performed',!t.lab.some(r=>num(r.reg)||num(r.ot))&&'hours',!C.status.some(([k])=>t.c[k])&&'status',!t.sig.Technician_Signature&&'your signature',!t.sig.Customer_Signature&&'customer signature'].filter(Boolean);missing=bad.length?['a number box that has something else in it',...m]:m;if(!t.sub)subSay('');
+  $('#miss').textContent=t.sub?(t.q?'Waiting to send.':'Submitted '+when(t.sub)+'.'):bad.length?'A number box has something other than a number in it.':(m.length?'Still blank: '+m.join(', ')+'.':'Ready to submit.')+(s.due!=null&&unpriced?' Some lines have no price.':'')}
+
+/* ---------- drawing the form ---------- */
+const hi=k=>t.ai.includes(k)?' ai':'';
+const fld=([k,l,ty,x])=>`<label class="f">${esc(l)}${ty==='area'?`<textarea data-f="${k}" rows="${x}" class="${hi(k)}">${esc(t.f[k])}</textarea>`:`<input data-f="${k}" type="${ty||'text'}" ${x?`list="${x}"`:''} autocomplete="off" class="${hi(k)}" value="${esc(t.f[k])}">`}</label>`;
+function drawRows(k){$('#'+k).innerHTML=t[k].map((r,i)=>`<div class="r ${k}">${R[k].map(([c,l,cl,dl])=>`<label class="f ${cl.replace(/time|num/,'')}">${esc(l)}<input data-r="${k}" data-i="${i}" data-c="${c}" type="${/time/.test(cl)?'time':'text'}" ${cl==='num'?'inputmode="decimal"':''} ${dl?`list="${dl}"`:''} autocomplete="off" class="${cl==='num'?'num':''}${hi(k+i+c)}" value="${esc(r[c])}"></label>`).join('')}<div class="amt">Amount<output></output></div><div class="xx"><button class="x" data-rm="${k}" data-i="${i}" aria-label="Remove this line">✕</button></div></div>`).join('')}
+function sigSvg(g){return `<svg viewBox="0 0 ${+g.w} ${+g.h}" role="img" aria-label="Signature">${g.s.map(s=>{let d=`M${+s[0]} ${+s[1]}`;if(s.length<4)d+='l1 0';for(let i=2;i<s.length;i+=2)d+=`L${+s[i]} ${+s[i+1]}`;return `<path d="${d}" fill="none" stroke="#12205a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`}).join('')}</svg>`}
+function draw(){for(const k in F)$('#'+k).innerHTML=F[k].map(fld).join('');
+  $('#top').insertAdjacentHTML('beforeend','<label class="f">Day<input id="day" disabled></label>');$('#day').value=dayOf(t.f.Date);
+  for(const k in C)$('#'+k).innerHTML=C[k].map(([n,l])=>`<label class="ck${hi(n)}"><input type="checkbox" data-k="${n}"${t.c[n]?' checked':''}>${esc(l)}</label>`).join('');
+  $('#type').insertAdjacentHTML('beforeend',`<input data-f="Other" id="other" aria-label="Other service type" placeholder="Other type of work" style="max-width:260px" class="${hi('Other')}" value="${esc(t.f.Other)}"${t.c.chk_Other?'':' hidden'}>`);
+  for(const k in R)drawRows(k);
+  for(const k of ['otAfter','otMult','taxRate','taxOn'])$('#'+k).value=t[k]??'';
+  $('#sign').innerHTML=SIGN.map(([k,who,fs])=>`<div class="sig"><h3>${who}</h3><button class="sigb" data-sig="${k}" aria-label="${who} signature">${t.sig[k]?sigSvg(t.sig[k]):'Tap to sign'}</button>${fs.map(fld).join('')}</div>`).join('');
+  $('#body').disabled=locked();$('#lock').hidden=!locked();$('#sign').disabled=!!t.sub;$('#submit').disabled=!!t.sub;$('#submit').textContent=t.sub?'Submitted':'Submit ticket';$('#mail').hidden=!SA;$('#resend').hidden=!t.q;if(t.sub)subSay(subText());
+  $('#lockMsg').textContent=t.sub?'This ticket was submitted '+when(t.sub)+', so it is locked.':'The customer signed this ticket, so the work, hours and prices are locked.';$('#go').disabled=locked()||!!busy;disarm();$('#unlock').textContent=t.sub?'Reopen ticket':'Clear customer signature and edit';calc();drawList()}
+function open(x){t=x;shots.forEach(s=>URL.revokeObjectURL(s.url));shots=[];drawShots();$('#say').value='';before=null;$('#undo').hidden=true;say('');draw();flush()}
+
+/* ---------- editing ---------- */
+const unmark=(k,e)=>{t.ai=t.ai.filter(x=>x!==k);e.classList.remove('ai')};
+document.addEventListener('input',e=>{const d=e.target.dataset;
+  if(d.f){const v=e.target.value;t.f[d.f]=v;unmark(d.f,e.target);if(d.f==='Date')$('#day').value=dayOf(v);if(d.f==='Printed_Name')pref.tech=v;
+    if(d.f==='Customer_Name'){const o=live().find(x=>x.id!==t.id&&x.f.Customer_Name===v);if(o){let n=0;for(const k of ['Contact_Person','Phone','Email','Site_Address','Billing_Address','Job_Project'])if(!t.f[k]&&o.f[k]){t.f[k]=o.f[k];$(`[data-f=${k}]`).value=o.f[k];n++}if(n)toast('Filled in the contact details from your last ticket for '+v)}}}
+  else if(d.k){t.c[d.k]=e.target.checked;unmark(d.k,e.target.parentNode);if(d.k==='chk_Other')$('#other').hidden=!e.target.checked}
+  else if(d.r){const r=t[d.r][d.i];r[d.c]=e.target.value;unmark(d.r+d.i+d.c,e.target);
+    if(d.r==='lab'&&['in','out','brk'].includes(d.c)){const h=autoHrs(r);if(h)for(const c of ['reg','ot']){r[c]=h[c];$(`[data-r=lab][data-i="${d.i}"][data-c=${c}]`).value=h[c]}}}
+  else if(['otAfter','otMult','taxRate','taxOn'].includes(e.target.id)){const id=e.target.id;
+    if(id==='otAfter'){const old={otAfter:t.otAfter};const nw={otAfter:e.target.value};t.lab.forEach(r=>{const a=autoHrs(r,old);if(a&&a.reg===r.reg&&a.ot===(r.ot||''))Object.assign(r,autoHrs(r,nw))})}
+    t[id]=pref[id]=e.target.value;if(id==='otAfter')drawRows('lab')}
+  else return;touch();calc()});
+function disarm(){if(armed){armed.b.textContent=armed.l;clearTimeout(armed.t);armed=null}}
+function twice(b,msg,fn){if(armed&&armed.b===b){disarm();fn();return}disarm();armed={b,l:b.textContent,t:setTimeout(disarm,4000)};b.textContent=msg}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.add){t[d.add].push({});drawRows(d.add);touch();calc();$(`#${d.add} .r:last-child input`).focus()}
+  else if(d.rm){const i=+d.i;t[d.rm].splice(i,1);if(!t[d.rm].length)t[d.rm].push({});
+    t.ai=t.ai.flatMap(k=>{const m=k.match(/^(lab|mat|eq)(\d+)(\D+)$/);return !m||m[1]!==d.rm||+m[2]<i?[k]:+m[2]===i?[]:[m[1]+(m[2]-1)+m[3]]});drawRows(d.rm);touch();calc()}
+  else if(d.sig)openPad(d.sig)});
+$('#list').onchange=e=>{const x=T[e.target.value];if(x)open(x)};
+$('#new').onclick=()=>{flush();open(blank());scrollTo(0,0)};
+$('#copy').onclick=()=>{flush();const n=blank();for(const k of ['Work_Order_PO','Customer_Name','Contact_Person','Phone','Email','Site_Address','Billing_Address','Job_Project','Unit_Equip_ID','Printed_Name','Printed_Name_2','Title','Reported_problem_request'])n.f[k]=t.f[k]||'';
+  n.lab=t.lab.map(r=>({name:r.name||'',rate:r.rate||''}));for(const k of ['otAfter','otMult','taxRate','taxOn'])n[k]=t[k];open(n);touch();scrollTo(0,0);toast('Copied the customer and crew. Work, hours and signatures start blank.')};
+$('#del').onclick=e=>twice(e.currentTarget,'Tap again to delete',()=>{if(T[t.id])T[t.id]={id:t.id,gone:true,at:Date.now()};open(live()[0]||blank())});
+$('#unlock').onclick=e=>t.sub?(delete t.sub,delete t.q,touch(),draw(),toast('Reopened. Submit it again when you are done.')):twice(e.currentTarget,'Tap again to clear it',()=>{delete t.sig.Customer_Signature;t.f.Date_3='';touch();draw()});
+
+/* ---------- start / stop: writes the labor lines' time in and out; stopping and resuming counts the gap as break ---------- */
+const mins=s=>+s.slice(0,2)*60+ +s.slice(3),onClock=()=>t.lab.filter(r=>isT(r.in)&&!r.out),span=m=>(m>=60?Math.floor(m/60)+' hr ':'')+m%60+' min';
+const ago=(time,next)=>Math.floor((Date.now()-new Date((t.f.Date||today())+'T'+time).getTime())/6e4)-(next?1440:0);
+function lastOut(){const d=t.lab.filter(r=>isT(r.in)&&isT(r.out)).map(r=>({r,at:mins(r.out)+(r.out<r.in?1440:0)}));const m=Math.max(...d.map(x=>x.at));return d.filter(x=>x.at===m).map(x=>x.r)}
+function drawClock(){const o=onClock(),d=lastOut(),b=$('#clock');b.textContent=o.length?'Stop time':d.length?'Resume time':'Start time';b.classList.toggle('on',!!o.length);
+  const a=o.length?ago(o[0].in):0;$('#clkMsg').textContent=o.length?'Started '+fT(o[0].in)+(a>=0&&a<960?', '+span(a)+' so far':''):d.length?'Stopped '+fT(d[0].out)+'. Resuming counts the time in between as break.':'Puts the time in on the labor lines.'}
+$('#clock').onclick=()=>{const o=onClock(),d=lastOut(),n=nowT();
+  if(o.length){if(o.some(r=>{const a=ago(r.in);return a<0||a>960})){toast('The start time doesn\'t line up with now. Type the time out on the labor line.');return}
+    for(const r of o){r.out=n;Object.assign(r,autoHrs(r))}t.f.Time_Out=n}
+  else if(d.length){const gap=ago(d[0].out,d[0].out<d[0].in);if(gap<0||gap>720){toast('This ticket\'s time is already finished. Use Copy for another day.');return}
+    for(const r of d){r.out='';r.reg='';r.ot='';if(gap)r.brk=String((num(r.brk)||0)+gap)}t.f.Time_Out='';if(gap)toast('Added '+span(gap)+' of break')}
+  else{if(!t.f.Date)t.f.Date=today();if(t.f.Date!==today()){toast('This ticket is dated '+fD(t.f.Date)+'. Start a new ticket for today.');return}
+    const crew=t.lab.filter(r=>r.name&&!used({...r,name:'',rate:''}));for(const r of crew.length?crew:[t.lab[0]])r.in=n;if(!t.f.Arrival_Time)t.f.Arrival_Time=n}
+  touch();draw();flush()};
+setInterval(drawClock,15000);
+
+/* ---------- signature pad ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');let strokes=[],cur=null,padKey='';
+function paint(){const r=cv.getBoundingClientRect(),q=devicePixelRatio||1;cv.width=r.width*q;cv.height=r.height*q;cx.scale(q,q);cx.lineWidth=3;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#12205a';
+  for(const s of strokes){cx.beginPath();cx.moveTo(s[0],s[1]);if(s.length<4)cx.lineTo(s[0]+1,s[1]);for(let i=2;i<s.length;i+=2)cx.lineTo(s[i],s[i+1]);cx.stroke()}}
+const pt=e=>{const r=cv.getBoundingClientRect();return [Math.round(e.clientX-r.left),Math.round(e.clientY-r.top)]};
+cv.onpointerdown=e=>{if(cur)return;e.preventDefault();cv.setPointerCapture(e.pointerId);cur={id:e.pointerId,s:pt(e)};strokes.push(cur.s);paint()};
+cv.onpointermove=e=>{if(!cur||cur.id!==e.pointerId)return;const [x,y]=pt(e),s=cur.s;if(Math.hypot(x-s.at(-2),y-s.at(-1))<2)return;s.push(x,y);cx.beginPath();cx.moveTo(s.at(-4),s.at(-3));cx.lineTo(x,y);cx.stroke()};
+cv.onpointerup=cv.onpointercancel=e=>{if(cur&&cur.id===e.pointerId)cur=null};
+function openPad(k){if(k==='Customer_Signature'&&onClock().length){toast('Stop the time first, so the customer signs for the final hours.');return}padKey=k;strokes=[];const c=k==='Customer_Signature';$('#padH').textContent=c?'Customer signature':'Technician signature';
+  const s=totals(),h=t.lab.filter(used).map(r=>`${r.name||'Technician'}: ${num(r.reg)||0} regular${num(r.ot)?', '+num(r.ot)+' overtime':''} hours`);
+  $('#rev').hidden=!c;$('#rev').textContent=['By signing, you confirm the work and hours listed were performed.',[...h,s.due!=null&&'Total due '+money(s.due)].filter(Boolean).join('\n'),t.f.Work_performed].filter(Boolean).join('\n\n');$('#pad').showModal();paint()}
+$('#padClr').onclick=()=>{strokes=[];paint()};$('#padX').onclick=()=>$('#pad').close();
+$('#padOk').onclick=()=>{if(strokes.reduce((n,s)=>n+s.length,0)<8){toast('Sign in the white box first.');return}const r=cv.getBoundingClientRect();t.sig[padKey]={w:Math.round(r.width),h:Math.round(r.height),s:strokes};
+  if(padKey==='Customer_Signature')t.f.Date_3=today();else{t.f.Date_2=today();if(!t.f.Time_Out)t.f.Time_Out=t.lab[0]?.out||nowT()}
+  $('#pad').close();touch();draw()};
+
+/* ---------- Claude fills the ticket ---------- */
+let sample=null,imgLim=null,downloads=null,busy=null,shots=[],before=null;
+const say=(m,bad)=>{const e=$('#msg');e.hidden=!m;e.textContent=m||'';e.classList.toggle('bad',!!bad)};
+function drawShots(){$('#ths').innerHTML=shots.map((s,i)=>`<div><img src="${s.url}" alt="Photo ${i+1}"><button data-sh="${i}" aria-label="Remove photo ${i+1}">✕</button></div>`).join('')}
+$('#ths').onclick=e=>{const b=e.target.closest('[data-sh]');if(b){URL.revokeObjectURL(shots[b.dataset.sh].url);shots.splice(b.dataset.sh,1);drawShots()}};
+$('#addPh').onclick=()=>$('#file').click();$('#file').onchange=e=>{for(const f of e.target.files)shots.push({f,url:URL.createObjectURL(f)});e.target.value='';drawShots()};
+async function prep(){if(!shots.length)return [];if(shots.length>imgLim.maxCount)throw{local:`Claude can read ${imgLim.maxCount} photos at a time. Remove some.`};const out=[];
+  for(const {f} of shots){try{const b=await createImageBitmap(f),s=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);out.push(await new Promise((y,n)=>c.toBlob(x=>x?y(x):n(),'image/jpeg',.88)))}catch(e){throw{local:`Couldn't open "${f.name}". Use a JPEG or PNG photo.`}}}return out}
+const PROMPT=(notes,n)=>`You fill out a daily service ticket for a mechanical (HVAC, refrigeration, plumbing) service technician.
+Today is ${dayOf(today())} ${today()}. The ticket date is ${t.f.Date||'not set'}. The technician using the app is ${pref.tech||'not named'}.
+TECHNICIAN'S NOTES:
+${notes||'(none, use the photos)'}
+${n?`${n} photo(s) are attached: handwritten notes, part labels, packing slips or nameplates.`:''}
+ALREADY ON THE TICKET: ${JSON.stringify({fields:t.f,labor:t.lab.filter(used),materials:t.mat.filter(used),equipment:t.eq.filter(used)})}
+
+Rules:
+- Use only what the notes and photos say. Never invent names, numbers, readings, part numbers, times or prices. Leave out anything not given.
+- Write reported problem and work performed as clear, professional sentences in past tense that a customer can read. Keep every fact and reading; add no work that was not described.
+- Copy model, serial and part numbers character for character, with ? for a character you cannot read.
+- Fill a unit price or rate only if the technician states it as the price to charge. Prices on supplier receipts and packing slips are the company's cost: leave the price out and mention it in "check".
+- Times are 24-hour HH:MM. Service work is normally daytime, so "7 to 3:30" is 07:00 to 15:30. Break is in minutes. Do not work out hours from times.
+- Put each technician on their own labor line. "I" or "me" is the technician using the app; use an empty name if not named. Do not repeat lines already on the ticket, except to add missing details to the same technician.
+- Tick a service type or status only if the notes clearly support it.
+Reply with only JSON, leaving out unknown keys:
+{"fields":{${[...F.top,...F.cust,...F.desc,...F.notes].map(([k])=>`"${k}":""`).join(',')},"Other":"other service type"},
+"checks":[any of ${[...C.type,...C.status].map(([k,l])=>`"${k}" (${l})`).join(', ')}],
+"labor":[{"name":"","in":"","out":"","brk":"","reg":"only if hours are stated without times","ot":"only if stated","rate":""}],
+"materials":[{"qty":"","part":"","desc":"","price":""}],
+"equipment":[{"item":"","qty":"","rate":""}],
+"check":"short plain list of anything unclear, unreadable or worth confirming, else empty"}
+Dates are YYYY-MM-DD.`;
+function apply(r){let n=0;const str=v=>v==null||typeof v==='object'?'':String(v).trim(),mark=k=>{t.ai.push(k);n++};
+  const okk=(ty,v)=>ty==='date'?isD(v):ty==='time'?isT(v):!!v;
+  for(const [k,,ty] of [...F.top,...F.cust,...F.desc,...F.notes,['Other']]){const v=str(r.fields?.[k]);if(v&&okk(ty,v)&&!String(t.f[k]||'').trim()){t.f[k]=v;mark(k)}}
+  const may=new Set([...C.type,...C.status].map(x=>x[0]));for(const k of Array.isArray(r.checks)?r.checks:[])if(may.has(k)&&!t.c[k]){t.c[k]=true;mark(k)}
+  for(const [src,k] of [['labor','lab'],['materials','mat'],['equipment','eq']])for(const x of Array.isArray(r[src])?r[src].slice(0,40):[]){const c={};
+    for(const [f,,cl] of R[k]){let v=str(x?.[f]);if(cl==='num'&&num(v)==null)v='';if(/time/.test(cl)&&!isT(v))v='';if(v)c[f]=v}if(!used(c))continue;if(k==='lab'&&!c.name&&pref.tech)c.name=pref.tech;
+    const nm=s=>String(s||'').trim().toLowerCase();
+    let i=k==='lab'?t.lab.findIndex(y=>used(y)&&nm(y.name)===nm(c.name)):-1;if(i<0)i=t[k].findIndex(y=>!used(y));if(i<0)i=t[k].push({})-1;const y=t[k][i];
+    for(const f in c)if(!String(y[f]??'').trim()){y[f]=c[f];mark(k+i+f)}
+    if(k==='lab'&&!y.reg&&!y.ot){const h=autoHrs(y);if(h)Object.assign(y,h)}}
+  if(!t.f.Arrival_Time&&t.lab[0]?.in&&t.ai.includes('lab0in')){t.f.Arrival_Time=t.lab[0].in;mark('Arrival_Time')}return n}
+$('#go').onclick=async()=>{if(busy){busy.abort();return}const notes=$('#say').value.trim();if(!notes&&!shots.length){say('Type a few words about the job or add a photo first.',true);return}
+  const me=t,b=$('#go');busy=new AbortController();b.textContent='Stop';say('Claude is filling the ticket…');
+  try{const images=await prep(),o={signal:busy.signal,cache:false};if(images.length)o.images=images;const r=await sample.json(PROMPT(notes,images.length),o);
+    if(t!==me)toast('You switched tickets, so nothing was filled.');else if(locked())say('The customer has signed, so nothing was changed.',true);
+    else{const old=clone(t),n=apply(r&&typeof r==='object'?r:{}),c=typeof r?.check==='string'?r.check.trim():Array.isArray(r?.check)?r.check.join('\n'):'';if(n){before=old;$('#undo').hidden=false;touch();draw()}
+      say((n?`Filled ${n} boxes. Check the yellow ones, then add prices and the safety check.`:'Nothing new to fill in from that.')+(c?'\n\nWorth checking: '+c:''))}}
+  catch(e){const k=e?.code;if(t===me)say(e?.local||(busy.signal.aborted?'Stopped. Nothing was changed.':k==='not_granted'?'Claude isn\'t allowed on this page yet. You can still fill the ticket by hand.':k==='rate_limited'?'Claude is busy or you\'ve hit a usage limit. Try again in a few minutes.':'That didn\'t go through. Your notes are still here, so try again.'),true)}
+  busy=null;b.textContent='Fill the ticket';b.disabled=locked()};
+$('#undo').onclick=()=>{if(!before||before.id!==t.id||locked())return;t=before;before=null;$('#undo').hidden=true;touch();draw();say('Put back the way it was before the fill.')};
+
+/* ---------- PDF ---------- */
+function values(){const s=totals(),text={};for(const [k,,ty] of [...F.top,...F.cust,...SIGN.flatMap(x=>x[2])])text[k]=ty==='date'?fD(t.f[k]):ty==='time'?fT(t.f[k]):t.f[k]||'';
+  text.Day=dayOf(t.f.Date);text.Other=t.c.chk_Other?t.f.Other||'':'';
+  Object.assign(text,{Total_Labor:money(s.lab),Total_Materials:money(s.mat),Total_Equipment_Travel:money(s.eq),Labor:money(s.lab),Materials_Parts:money(s.mat),Equipment_Travel:money(s.eq),Subtotal:money(s.sub),Tax:money(s.tax),TOTAL_DUE:money(s.due)});
+  const $$$=v=>num(v)==null?v||'':money(num(v));const rows={lab:t.lab.filter(used).map(r=>({...r,in:fT(r.in),out:fT(r.out),brk:num(r.brk)?num(r.brk)+' min':'',rate:$$$(r.rate),amt:money(amt.lab(r))})),mat:t.mat.filter(used).map(r=>({...r,price:$$$(r.price),amt:money(amt.mat(r))})),eq:t.eq.filter(used).map(r=>({...r,rate:$$$(r.rate),amt:money(amt.eq(r))}))};
+  const long={};for(const [k,l] of [...F.desc,...F.notes])long[k]=[l,t.f[k]||''];
+  return {text,rows,long,checks:Object.keys(t.c).filter(k=>t.c[k]),sig:t.sig,label:[t.f.Ticket&&'#'+t.f.Ticket,t.f.Customer_Name,fD(t.f.Date)].filter(Boolean).join('  ')}}
+let tpl=null;const getTpl=()=>tpl||(tpl=fetch('ticket.pdf').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(e=>{tpl=null;throw e}));getTpl().catch(()=>{});
+const fileName=x=>['Service Ticket',x.f.Ticket,x.f.Customer_Name,x.f.Date].filter(Boolean).join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+async function savePdf(){try{const out=await TicketPDF.build(await getTpl(),values());if(out.missing.length)console.warn('fields not found',out.missing);
+    const name=fileName(t),data=new Blob([out.bytes],{type:'application/pdf'});
+    if(downloads){try{await downloads.save({filename:name,data})}catch(e){if(e?.code!=='declined')toast('This app can\'t save files. Open the page in Safari or Chrome to save the PDF.');return false}}
+    else if(window.claude){toast('Saving isn\'t available in this view. Open the page in Safari or Chrome.');return false}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+    toast('Saved '+name);return true}
+  catch(e){console.error(e);toast('Couldn\'t make the PDF. Check your connection and try again.');return false}}
+$('#pdf').onclick=async()=>{const b=$('#pdf');b.disabled=true;await savePdf();b.disabled=false};
+/* ---------- email (hosted app): the PDF goes to the owner's Google script, which mails its own fixed list ---------- */
+const b64=u=>{let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
+async function post(o){const c=new AbortController(),k=setTimeout(()=>c.abort(),60000);try{const r=await fetch(mailUrl,{method:'POST',body:JSON.stringify(o),signal:c.signal});const j=await r.json();if(!j.ok)throw{say:String(j.error||'the mail script refused it').slice(0,160)}}finally{clearTimeout(k)}}
+let sending=false;
+async function sendQ(){if(!SA||!mailUrl||sending)return;sending=true;
+  for(const id of live().filter(x=>x.q).map(x=>x.id)){const x=T[id];if(!x||!x.q)continue;const sub=x.sub;try{
+      const keep=t;t=x;let v,s,h;try{v=values();s=totals();h=v.rows.lab.map(r=>`${r.name||'Technician'}: ${r.reg||0} regular${num(r.ot)?', '+r.ot+' overtime':''} hours`)}finally{t=keep}
+      const out=await TicketPDF.build(await getTpl(),v),st=C.status.filter(([k])=>x.c[k]).map(y=>y[1]).join(', ');if(x.sub!==sub||!x.q)continue;
+      await post({key:x.id+'-'+sub,name:fileName(x),subject:(x.sent?'Revised: ':'')+fileName(x).slice(0,-4),body:[x.f.Customer_Name+(x.f.Site_Address?', '+x.f.Site_Address:''),'Date: '+fD(x.f.Date),'Status: '+st,h.join('\n'),s.due!=null&&'Total due: '+money(s.due),!x.sig.Customer_Signature&&'No customer signature.','',x.f.Work_performed].filter(y=>y!==false).join('\n'),pdf:b64(out.bytes)});
+      const y=T[id];if(y){y.sent=sub;if(y.sub===sub)delete y.q;y.at=Date.now()}sendErr='';if(t.id===id)toast('Emailed to the office list')}
+    catch(e){sendErr=e?.say||(navigator.onLine?'the mail script didn\'t answer. It will try again.':'this device is offline. It will try again.');break}}
+  sending=false;flush();if(t.sub)draw()}
+addEventListener('online',sendQ);document.addEventListener('visibilitychange',()=>!document.hidden&&sendQ());setInterval(()=>live().some(x=>x.q)&&sendQ(),60000);
+$('#resend').onclick=()=>{if(!mailUrl)$('#mailBox').hidden=false;else{subSay('Sending…');sendQ()}};
+$('#mailSet').onclick=()=>{$('#mailBox').hidden=!$('#mailBox').hidden;$('#mailUrl').value=mailUrl};$('#mailX').onclick=()=>$('#mailBox').hidden=true;
+$('#mailOk').onclick=async()=>{const u=$('#mailUrl').value.trim(),m=$('#mailMsg'),b=$('#mailOk');if(!/^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(u)){m.textContent='That isn\'t a send link. It starts with https://script.google.com/macros and ends with /exec.';return}
+  const old=mailUrl;mailUrl=u;b.disabled=true;m.textContent='Sending a test…';try{await post({test:true});store.set('st-mail',u);m.textContent='Test sent. Check that everyone on the list got it.';calc();sendQ()}catch(e){mailUrl=old;m.textContent='The test didn\'t go through'+(e?.say?': '+e.say:'. Check the link, and that the script is deployed with access set to Anyone.')}b.disabled=false};
+async function submit(){if(SA&&mailUrl){t.sub=Date.now();t.q=true;sendErr='';touch();draw();flush();subSay('Sending…');sendQ();return}
+  const b=$('#submit'),id=t.id,at=t.at;b.disabled=true;const ok=await savePdf();if(t.id!==id)return;b.disabled=false;
+  if(!ok){subSay('Not submitted, because the PDF wasn\'t saved. Try again.',true);return}
+  if(t.at!==at){subSay('The ticket changed while the PDF was saving. Submit it again.',true);return}
+  t.sub=Date.now();touch();draw();flush()}
+$('#submit').onclick=e=>{const must=missing.filter(x=>x!=='customer signature');if(must.length){disarm();subSay('Before you submit, finish: '+must.join(', ')+'.',true);return}
+  if(missing.length)twice(e.currentTarget,'No customer signature. Tap again to submit anyway',submit);else submit()};
+
+/* ---------- account sync: each person's tickets stay private to them ---------- */
+let cloud=null,cloudErr='',ready=false,pushing=false;const remote={};
+async function push(){if(!cloud||!ready||pushing)return;pushing=true;try{for(;;){const x=Object.values(T).find(x=>x.at>(remote[x.id]||0));if(!x)break;const c=clone(x);await cloud.doc(x.id).set(c);remote[x.id]=Math.max(remote[x.id]||0,c.at);cloudErr=''}if(t.at)$('#saved').textContent='Saved to your Claude account'}
+  catch(e){cloudErr='Saved on this device. It will sync to your account when it can.';$('#saved').textContent=cloudErr;clearTimeout(push.t);push.t=setTimeout(push,30000)}pushing=false}
+function pull(q){let ch=false,cur=false;for(const d of q.docs){const x=d.data();if(!x||!x.id||(!x.gone&&(!x.f||!x.lab)))continue;if(!d.metadata?.hasPendingWrites&&!q.metadata.fromCache)remote[x.id]=Math.max(remote[x.id]||0,x.at);if(x.at>(T[x.id]?.at||0)){T[x.id]=clone(x);ch=true;if(x.id===t.id)cur=true}}
+  if(ch){store.set('st-tickets',T);if(cur){t=T[t.id].gone?(live()[0]||blank()):T[t.id];before=null;$('#undo').hidden=true;if($('#pad').open)$('#pad').close();draw()}else drawList()}if(!q.metadata.fromCache){ready=true;push()}}
+
+{const o=T[store.get('st-open','')];open(o&&!o.gone?o:live()[0]||blank())}
+sendQ();
+if(window.claude){const use=n=>window.claude.use(n).catch(()=>null);
+  use('downloads').then(d=>downloads=d);
+  use('sample').then(async s=>{if(!s)return;sample=s;imgLim=(await s.limits().catch(()=>null))?.images||null;$('#addPh').hidden=!imgLim;$('#tell').hidden=false});
+  Promise.all([use('db'),use('user')]).then(async([db,u])=>{const id=db&&u&&await u.id().catch(()=>null);if(!id)return;cloud=db.collection('data/users/'+id);cloud.onSnapshot(pull,()=>{cloud=null;ready=false;flush()})});
+  use('dictation').then(d=>{if(!d)return;const b=$('#mic'),a=$('#say');let on=false,base='';b.hidden=false;
+    d.onPartial(({text})=>{a.value=base+text});d.onFinal(({text})=>{base+=text.trim()+' ';a.value=base});d.onState(({state})=>{on=state==='listening';b.textContent=on?'Stop talking':'Talk'});
+    b.onclick=()=>{if(on){d.stop();return}base=a.value?a.value.trimEnd()+' ':'';d.start().catch(e=>{if(e?.code==='not_granted')b.hidden=true})}})}
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
