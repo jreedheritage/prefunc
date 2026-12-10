@@ -172,7 +172,7 @@ details.how p{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border-ra
 <header>
   <h1>Nameplate to pre-func</h1>
   <p id="lede">Open a unit's binder sheet, photograph its plates, and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Download the completed Word form when you're done.</p>
-  <div class="modes" role="group" aria-label="Forms"><button id="mJob" aria-pressed="true">725 12th Street binders</button><button id="mLib" aria-pressed="false">Blank form library</button></div>
+  <div class="modes" role="group" aria-label="Forms" id="modes"></div>
 </header>
 
 <section class="proj" aria-label="Walk details">
@@ -191,7 +191,7 @@ details.how p{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border-ra
   </div>
   <div class="syncpanel sa" id="syncPanel" hidden>
     <h3>Sync settings</h3>
-    <p>Sync shares every 725 unit's entries with the other iPads through a private GitHub repository. Each iPad needs the repository name and an access token once.</p>
+    <p>Sync shares every job unit's entries with the other iPads through a private GitHub repository. Each iPad needs the repository name and an access token once.</p>
     <label class="f">Data repository (owner/name)<input type="text" id="sRepo" placeholder="your-github-name/prefunc-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label class="f">Access token<input type="password" id="sTok" placeholder="github_pat_…" autocomplete="off"></label>
     <p class="small">Make a fine-grained token on GitHub (Settings › Developer settings › Fine-grained tokens) with access to only this repository and <b>Contents: Read and write</b>. The token stays on this iPad.</p>
@@ -232,22 +232,34 @@ const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0'
 const normTag=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const BUSY=['queued','reading','mapping'];
 
-let JOB=null,TAGS={},LIB=[],LIBID={},sample=null,downloads=null,imgLim=null,aiOff='';
+/* jobs: each has its own unit list and per-tag sheets in its folder */
+const JOBS=[{id:'725',dir:'job725',name:'725 12th Street binders',short:'725 12th Street',eg:'EF-P1-2, AHU-1-1, VAV-P1-3, FPTU-7-21, CP-1-4, EUH-P2-1'},
+  {id:'nova',dir:'nova',name:'NOVA Science Center',short:'NOVA Science Center',eg:'AHU-1, VAV-3101, FCU-10, P-CH-1, EF-2, RHC-4102, ETP-033-1'}];
+const JD={};const jobOf=s=>(s&&s.job)||'725';const jobDef=id=>JOBS.find(j=>j.id===id)||JOBS[0];
+const tagInfo=src=>src&&src.kind==='job'?JD[jobOf(src)]?.map[src.tag]:null;
+const keyFor=(job,tag)=>(job==='725'?'job/':job+'/')+tag;
+let JOB=null,LIB=[],LIBID={},sample=null,downloads=null,imgLim=null,aiOff='';
 const units=[];let uid=0,pendingFiles=null,pickMode='one',addTarget=null;
 const modelCache={};
 
 /* ---------- settings ---------- */
-const proj=Object.assign({by:'',date:'',project:'',job:'',design:false,mode:'job'},store.get('pf-project',{}));
+const proj=Object.assign({by:'',date:'',project:'',job:'',design:false,mode:'job',jobId:'725'},store.get('pf-project',{}));
 const saveProj=()=>store.set('pf-project',proj);
 $('#pBy').value=proj.by;$('#pDate').value=proj.date||today();$('#pProject').value=proj.project;$('#pJob').value=proj.job;$('#pDesign').checked=!!proj.design;
 for(const [id,k] of [['#pBy','by'],['#pDate','date'],['#pProject','project'],['#pJob','job']])$(id).addEventListener('input',e=>{proj[k]=e.target.value;saveProj()});
 $('#pDesign').addEventListener('change',e=>{proj.design=e.target.checked;saveProj()});
 const walkDate=()=>proj.date||$('#pDate').value||today();
-function setMode(m){proj.mode=m;saveProj();$('#mJob').setAttribute('aria-pressed',m==='job');$('#mLib').setAttribute('aria-pressed',m==='lib');
+$('#modes').innerHTML=JOBS.map(j=>`<button data-job="${j.id}" aria-pressed="false">${esc(j.name)}</button>`).join('')+'<button data-job="lib" aria-pressed="false">Blank form library</button>';
+$('#modes').onclick=e=>{const b=e.target.closest('button[data-job]');if(!b)return;if(b.dataset.job==='lib')setMode('lib');else{proj.jobId=b.dataset.job;setMode('job')}};
+function setMode(m){proj.mode=m;saveProj();for(const b of document.querySelectorAll('#modes button'))b.setAttribute('aria-pressed',m==='lib'?b.dataset.job==='lib':b.dataset.job===proj.jobId);
+  if(m==='job')loadJob(proj.jobId);
   document.querySelectorAll('.lib').forEach(e=>e.hidden=m!=='lib');document.querySelectorAll('.job').forEach(e=>e.hidden=m!=='job');
   $('#tip').textContent=m==='job'?'Claude reads the tag from the photos and opens that unit\'s binder sheet. Fill the frame with one plate per photo, square on, no glare. Each motor section on the form also has its own photo button.':'Claude picks the matching blank form from your library and fills it. Fill the frame with one plate per photo, square on, no glare. Each motor section also has its own photo button.';
   syncEmpty()}
-$('#mJob').onclick=()=>setMode('job');$('#mLib').onclick=()=>setMode('lib');
+async function loadJob(id){const d=jobDef(id);try{if(!JD[d.id]){const data=await getJson(d.dir+'/index.json');const map={};for(const t of data.tags)map[t.tag]=t;JD[d.id]={data,map}}
+    if(proj.jobId!==d.id)return;JOB=JD[d.id].data;fillTypes();pUnit.innerHTML='<option value="">Choose a type first</option>';pUnit.disabled=true;
+    $('#tagList').innerHTML=JOB.tags.map(t=>`<option value="${esc(t.tag)}">${esc(titleCase(t.desc))} · ${esc(t.loc)}</option>`).join('')}
+  catch(e){banner('The '+d.name+' list didn\'t load. Reload the page.')}}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4200)}
 function banner(m){const b=$('#banner');b.innerHTML='';if(!m)return;const d=document.createElement('div');d.className='banner';d.textContent=m;b.appendChild(d)}
@@ -256,7 +268,7 @@ function syncEmpty(){const n=units.length;$('#drop').classList.toggle('compact',
 /* ---------- persistence ---------- */
 const KEEP=['id','src','tag','head','vals','by','check','notes','ai','transcript','hint','status','conf','why','shut','ft','ht','nt','updatedAt','updatedBy','ph','hnt','ait','fc'];
 const RECS=store.get('pf2-recs',{});
-const recKey=u=>u.src&&u.src.kind==='job'?'job/'+u.src.tag:'';
+const recKey=u=>u.src&&u.src.kind==='job'?keyFor(jobOf(u.src),u.src.tag):'';
 const J=v=>JSON.stringify(v??null);
 function snap(u){u._snap={vals:JSON.parse(J(u.vals||{})),head:JSON.parse(J(u.head||{})),notes:u.notes||'',hint:u.hint||''}}
 function stamp(u){/* field-level timestamps: whatever changed since the last snapshot gets "now" */
@@ -274,6 +286,7 @@ function askFor(u){if(!u.M||!(u.ph||[]).some(p=>!p.x))return null;
 function flushSave(){clearTimeout(saveT);for(const u of units){stamp(u);const k=recKey(u);if(k&&(u.updatedAt||RECS[k]))RECS[k]=toRec(u)}
   store.set('pf2-recs',RECS);
   store.set('pf2-units',units.map(u=>{const o={};for(const k of KEEP)o[k]=u[k];o.check=[...u.check];o.by=[...u.by];if(BUSY.includes(o.status))o.status='stopped';return o}))}
+addEventListener('pagehide',()=>flushSave());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{flushSave();typeof syncUI==='function'&&syncUI()},500)}
 function hydrate(u,r){Object.assign(u,{head:r.head||{},ht:r.ht||{},vals:r.vals||{},ft:r.ft||{},notes:r.notes||'',nt:r.nt||0,check:new Set(r.check||[]),by:new Set(Object.keys(r.vals||{})),updatedAt:r.updatedAt||0,updatedBy:r.updatedBy||'',ph:r.ph||[],hint:r.hint||'',hnt:r.hnt||0,ai:r.ai||'',ait:r.ait||0,fc:r.fc||{}});snap(u);if(SA)rebuildPhotos(u)}
 /* ---------- photo store (standalone): shrunk JPEGs in IndexedDB until synced ---------- */
@@ -294,24 +307,24 @@ async function addPhotosSA(u,fs,sec){let n=0;for(const f of fs){try{const b=awai
   if(n){u.updatedAt=Date.now();u.updatedBy=proj.by||''}renderUnit(u);save();if(n)toast(`${n} photo${n===1?'':'s'} saved. Tap Sync with team to send.`)}
 
 /* ---------- forms ---------- */
-function srcKey(s){return s?s.kind+':'+(s.kind==='job'?s.tag:s.id):''}
+function srcKey(s){return s?s.kind+':'+(s.kind==='job'?jobOf(s)+':'+s.tag:s.id):''}
 async function getJson(url){const r=await fetch(url);if(!r.ok)throw new Error(url);return r.json()}
 function getModel(src){
   const k=srcKey(src);if(!k)return Promise.reject(new Error('no form'));
   return modelCache[k]||(modelCache[k]=(async()=>{
     let parts={},order=[];
     if(src.kind==='job'){
-      const it=TAGS[src.tag];if(!it)throw new Error('tag');
-      const [base,chunk]=await Promise.all([getJson('job725/base-'+it.tpl+'.json'),getJson('job725/c'+it.c+'.json')]);
+      const jd=jobDef(jobOf(src));if(!JD[jd.id])await loadJob(jd.id);const it=tagInfo(src);if(!it)throw new Error('tag');
+      const [base,chunk]=await Promise.all([getJson(jd.dir+'/base-'+it.tpl+'.json'),getJson(jd.dir+'/c'+it.c+'.json')]);
       parts=Object.assign({},base.files);order=base.order;
-      const dec=new TextDecoder();
-      for(const [n,v] of Object.entries(chunk[src.tag]||{}))parts[n]=dec.decode(await inflateRaw(b64bytes(v)));
+      const dec=new TextDecoder();var seed=null;
+      for(const [n,v] of Object.entries(chunk[src.tag]||{})){if(n==='#seed'){seed=v;continue}parts[n]=dec.decode(await inflateRaw(b64bytes(v)))}
     }else{
       const d=await getJson('forms/'+encodeURIComponent(src.id)+'.json');
       for(const [n,isB,c] of d.files){order.push(n);parts[n]=isB?b64bytes(c):c}
     }
     const text={};for(const [n,v] of Object.entries(parts))if(typeof v==='string')text[n]=v;
-    return {parts,order,model:parseForm(text)};
+    return {parts,order,model:parseForm(text),seed:typeof seed!=='undefined'?seed:null};
   })().catch(e=>{delete modelCache[k];throw e}));
 }
 
@@ -321,11 +334,11 @@ function fillTypes(){const g={};for(const t of JOB.tags)(g[t.tpl]=g[t.tpl]||{nam
   pType.innerHTML='<option value="">Choose a type…</option>'+Object.entries(g).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,v])=>`<option value="${esc(k)}">${esc(titleCase(v.name))} (${v.n})</option>`).join('')}
 pType.addEventListener('change',()=>{const list=JOB.tags.filter(t=>t.tpl===pType.value).sort(byNum);pUnit.disabled=!list.length;
   const groups={};for(const t of list)(groups[t.loc||'Other']=groups[t.loc||'Other']||[]).push(t);
-  pUnit.innerHTML=`<option value="">${list.length?'Choose a unit…':'Choose a type first'}</option>`+Object.entries(groups).map(([loc,ts])=>`<optgroup label="${esc(loc)}">${ts.map(t=>`<option value="${esc(t.tag)}">${esc(t.tag)}${(r=>r&&r.prog&&r.prog[0]?` · ${r.prog[0]}/${r.prog[1]}${r.updatedBy?' '+r.updatedBy.split(' ')[0]:''}`:'')(RECS['job/'+t.tag])}${units.some(u=>u.src?.tag===t.tag)?' (open)':''}${t.design!=='Filled'?' · no design data':''}</option>`).join('')}</optgroup>`).join('')});
+  pUnit.innerHTML=`<option value="">${list.length?'Choose a unit…':'Choose a type first'}</option>`+Object.entries(groups).map(([loc,ts])=>`<optgroup label="${esc(loc)}">${ts.map(t=>`<option value="${esc(t.tag)}">${esc(t.tag)}${(r=>r&&r.prog&&r.prog[0]?` · ${r.prog[0]}/${r.prog[1]}${r.updatedBy?' '+r.updatedBy.split(' ')[0]:''}`:'')(RECS[keyFor(proj.jobId,t.tag)])}${units.some(u=>u.src?.tag===t.tag&&jobOf(u.src)===proj.jobId)?' (open)':''}${t.design&&t.design!=='Filled'?' · no design data':''}</option>`).join('')}</optgroup>`).join('')});
 pUnit.addEventListener('change',()=>{if(!pUnit.value)return;openTag(pUnit.value);pType.dispatchEvent(new Event('change'))});
-function openTag(tag){const ex=units.find(u=>u.src&&u.src.kind==='job'&&u.src.tag===tag);
+function openTag(tag){const job=proj.jobId;const ex=units.find(u=>u.src&&u.src.kind==='job'&&jobOf(u.src)===job&&u.src.tag===tag);
   if(ex){ex.shut=false;renderUnit(ex);ex.el.scrollIntoView({behavior:'smooth',block:'start'});return}
-  const u=newUnit([]);u.src={kind:'job',tag};u.tag=tag;u.status='manual';if(RECS['job/'+tag])hydrate(u,RECS['job/'+tag]);loadUnit(u);u.el.scrollIntoView({behavior:'smooth',block:'start'})}
+  const u=newUnit([]);u.src={kind:'job',job,tag};u.tag=tag;u.status='manual';const rk=keyFor(job,tag);if(RECS[rk])hydrate(u,RECS[rk]);loadUnit(u);u.el.scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---------- photos in ---------- */
 const fileIn=$('#fileIn');
@@ -352,11 +365,17 @@ function newUnit(fs){
 function addPhotos(u,fs,sec){if(SA)return addPhotosSA(u,fs,sec);const ps=fs.map(f=>photoObj(f,sec));u.photos.push(...ps);u.restored=false;
   if(sec){renderUnit(u);readSection(u,sec);return}
   if(!aiOff)queueRead(u,true);else renderUnit(u)}
+/* a seed carries timestamp 1, so any edit made on any iPad wins over it when syncing */
+function applySeed(u,sd){if(!sd)return;u.ft=u.ft||{};let n=0;
+  for(const [k,v] of Object.entries(sd.vals||{}))if(!(k in u.ft)&&!hasVal(u.vals[k])){u.vals[k]=v;u.ft[k]=1;u.by.add(k);n++}
+  for(const k of sd.check||[])if(u.ft[k]===1)u.check.add(k);
+  if(sd.notes&&!u.notes&&!u.nt){u.notes=sd.notes;u.nt=1;n++}
+  if(n){if(u._snap){u._snap.vals=JSON.parse(J(u.vals));u._snap.notes=u.notes||''}}}
 async function loadUnit(u){u.M=null;renderUnit(u);if(!u.src)return;
   try{u.M=await getModel(u.src);
     for(const h of u.M.model.header)if(u.head[h.key]==null)u.head[h.key]=h.text;
     if(u._snap)u._snap.head=JSON.parse(J(u.head));
-    if(u.src.kind==='job')u.tag=u.src.tag;
+    if(u.src.kind==='job'){u.tag=u.src.tag;applySeed(u,u.M.seed)}
   }catch(e){u.err='This form didn\'t load. Check your connection, then reopen the unit.'}
   renderUnit(u);save()}
 
@@ -380,10 +399,10 @@ async function readUnit(u){
   try{
     const imgs=await prepImages(u.photos.filter(p=>!p.sec));
     if(!imgs.length){u.status='manual';renderUnit(u);return}
-    const n=imgs.length,job=proj.mode==='job'&&JOB;const known=u.src&&u.src.kind==='job';
+    const n=imgs.length,job=proj.mode==='job'&&JOB;const JN=jobDef(proj.jobId);const known=u.src&&u.src.kind==='job';
     let ask;
-    if(known)ask=`The equipment is ${u.tag} (${TAGS[u.tag]?.desc||''}). Use "${u.tag}" as the tag and "${TAGS[u.tag]?.tpl||''}" as the form.`;
-    else if(job)ask=`1. Read the equipment tag or unit designation if it is visible (tag, sticker, stencil, or written on the unit) and report it exactly. Tags on this job look like EF-P1-2, AHU-1-1, VAV-P1-3, FPTU-7-21, CP-1-4, EUH-P2-1. Never invent one; use null.\n2. Pick the ONE equipment type from this list that fits, by its id:\n${[...new Set(JOB.tags.map(t=>t.tpl+': '+t.tplName))].join('\n')}`;
+    if(known)ask=`The equipment is ${u.tag} (${tagInfo(u.src)?.desc||''}). Use "${u.tag}" as the tag and "${tagInfo(u.src)?.tpl||''}" as the form.`;
+    else if(job)ask=`1. Read the equipment tag or unit designation if it is visible (tag, sticker, stencil, or written on the unit) and report it exactly. Tags on this job look like ${JN.eg}. Never invent one; use null.\n2. Pick the ONE equipment type from this list that fits, by its id:\n${[...new Set(JOB.tags.map(t=>t.tpl+': '+t.tplName))].join('\n')}`;
     else ask=`1. Pick the ONE checklist form below that fits this equipment, by its id:\n${formList()}\n2. Report the equipment tag or unit designation only if it is actually visible. Never invent one; use null.`;
     const prompt=`You are helping a mechanical contractor fill out commissioning pre-functional checklists.
 Attached are ${n} photo(s) of ONE piece of equipment, numbered 1 to ${n} in attachment order: nameplates or data plates, motor plates, VFD or starter labels, filter labels, belt/sheave markings, and possibly an equipment ID tag.${u.hint?`\nNote from the technician: ${u.hint}`:''}
@@ -401,9 +420,9 @@ Reply with only JSON:
     if(!known){
       const seen=r.tag&&r.tag!=='null'?String(r.tag):'';
       if(job){const hit=seen&&JOB.tags.find(t=>normTag(t.tag)===normTag(seen));
-        if(hit){const dup=units.find(x=>x!==u&&x.src&&x.src.kind==='job'&&x.src.tag===hit.tag);
-          if(dup)u.why=`${hit.tag} is already open above. `+u.why;u.src={kind:'job',tag:hit.tag};u.tag=hit.tag;await loadUnit(u)}
-        else{u.tag=seen.toUpperCase();u.guessTpl=String(r.form||'');u.status='pickform';u.err=seen?`Tag "${seen}" isn't on the 725 list. Pick the tag below.`:'No tag visible in the photos. Pick the tag below.';renderUnit(u);save();return}}
+        if(hit){const dup=units.find(x=>x!==u&&x.src&&x.src.kind==='job'&&jobOf(x.src)===proj.jobId&&x.src.tag===hit.tag);
+          if(dup)u.why=`${hit.tag} is already open above. `+u.why;u.src={kind:'job',job:proj.jobId,tag:hit.tag};u.tag=hit.tag;await loadUnit(u)}
+        else{u.tag=seen.toUpperCase();u.guessTpl=String(r.form||'');u.status='pickform';u.err=seen?`Tag "${seen}" isn't on the ${JN.short} list. Pick the tag below.`:'No tag visible in the photos. Pick the tag below.';renderUnit(u);save();return}}
       else{if(LIBID[r.form]){u.src={kind:'lib',id:r.form};if(seen&&!u.tag)u.tag=seen.toUpperCase();await loadUnit(u)}
         else{u.status='pickform';renderUnit(u);save();return}}
     }else if(!u.M)await loadUnit(u);
@@ -522,11 +541,11 @@ function secHTML(u,s){
     ${ph.length||busy?`<div class="secph">${ph.map(([p,i])=>`<div class="thumb" role="button" tabindex="0" data-view="${i}">${p.url?`<img src="${esc(p.url)}" alt="Photo for ${esc(s.title)}">`:'<span class="wait">Syncs on next tap</span>'}<button class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')}${busy?'<span class="status busy"><span class="spin"></span>Reading…</span>':''}</div>`:''}</summary>
     ${s.rows.map(r=>rowHTML(u,s,r)).join('')}</details>`}
 function renderUnit(u){
-  const el=u.el;if(!el)return;const M=u.M?.model;const job=u.src?.kind==='job';const it=job?TAGS[u.src.tag]:null;
+  const el=u.el;if(!el)return;const M=u.M?.model;const job=u.src?.kind==='job';const it=job?tagInfo(u.src):null;
   const [sc,st]=statusHTML(u);const busy=BUSY.includes(u.status);
   el.classList.toggle('shut',!!u.shut);
-  const who=job?`<b>${esc(titleCase(it?.desc||M?.title||''))}</b><small>${esc(it?.loc||'')} · Binder ${esc(it?.binder||'?')}, tab ${esc(String(it?.tab||'?').replace(/\s+/,' '))}${it&&it.design!=='Filled'?' · no design data yet':''}</small>`
-    :u.status==='pickform'&&proj.mode==='job'?`<input type="text" list="tagList" data-picktag="1" placeholder="Type the 725 tag" aria-label="725 tag" value="">`
+  const who=job?`<b>${esc(titleCase(it?.desc||M?.title||''))}</b><small>${esc(it?.loc||'')}${it?.binder?` · Binder ${esc(it.binder)}, tab ${esc(String(it.tab||'?').replace(/\s+/,' '))}`:` · ${esc(jobDef(jobOf(u.src)).short)}`}${it&&it.design&&it.design!=='Filled'?' · no design data yet':''}</small>`
+    :u.status==='pickform'&&proj.mode==='job'?`<input type="text" list="tagList" data-picktag="1" placeholder="Type the tag" aria-label="Tag" value="">`
     :`<select data-act="form" aria-label="Checklist form">${libOptions(u.src?.id)}</select><small>${M?esc(LIBID[u.src.id]?.file||''):''}${u.why?` · ${u.conf?esc(u.conf)+' match: ':''}${esc(u.why)}`:''}</small>`;
   const tagBox=job?`<div class="tag">${esc(u.tag)}</div>`:`<div class="tag"><input type="text" data-h="tag" value="${esc(u.tag)}" placeholder="TAG" aria-label="Tag / system ID"></div>`;
   const head=`<div class="uhead">${tagBox}<div class="who">${who}</div><div class="right"><div class="status ${sc}" aria-live="polite">${st}</div><button class="btn ghost xs" data-act="fold" aria-expanded="${!u.shut}">${u.shut?'Open':'Fold'}</button></div></div>`;
@@ -571,8 +590,8 @@ $('#units').addEventListener('input',e=>{const t=e.target,u=U(t);if(!u)return;
     refreshHead(u);save()}});
 $('#units').addEventListener('change',e=>{const t=e.target,u=U(t);if(!u)return;
   if(t.dataset.f&&t.tagName==='SELECT'){u.vals[t.dataset.f]=[t.value];u.by.add(t.dataset.f);t.classList.toggle('has',!!t.value);refreshHead(u);save();return}
-  if(t.dataset.picktag){const hit=JOB?.tags.find(x=>normTag(x.tag)===normTag(t.value));if(!hit){toast('That tag isn\'t on the 725 list.');return}
-    u.src={kind:'job',tag:hit.tag};u.tag=hit.tag;u.err='';u.status='manual';loadUnit(u).then(()=>{if(u.transcript&&!aiOff)mapUnit(u)});return}
+  if(t.dataset.picktag){const hit=JOB?.tags.find(x=>normTag(x.tag)===normTag(t.value));if(!hit){toast('That tag isn\'t on the '+jobDef(proj.jobId).short+' list.');return}
+    u.src={kind:'job',job:proj.jobId,tag:hit.tag};u.tag=hit.tag;u.err='';u.status='manual';loadUnit(u).then(()=>{if(u.transcript&&!aiOff)mapUnit(u)});return}
   if(t.dataset.act==='form'){u.src=t.value?{kind:'lib',id:t.value}:null;u.vals={};u.by=new Set();u.check=new Set();u.why='';u.head={};if(u.status==='pickform'||u.status==='error')u.status='manual';
     loadUnit(u).then(()=>{if(u.src&&u.transcript&&!aiOff)mapUnit(u)})}});
 $('#units').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sec'))return;const u=U(d);if(!u)return;u.closed=u.closed||new Set();d.open?u.closed.delete(d.dataset.sec):u.closed.add(d.dataset.sec)},true);
@@ -625,7 +644,7 @@ $('#dlAll').onclick=async()=>{const b=$('#dlAll');b.disabled=true;try{
   const ready=units.filter(u=>u.M&&!BUSY.includes(u.status));const used=new Set(),files=[];
   for(const u of [...ready].reverse()){let n=fileName(u),k=2;while(used.has(n))n=n.replace(/( \(\d+\))?\.docx$/,` (${k++}).docx`);used.add(n);files.push({name:n,data:new Uint8Array(await (await buildDocx(u)).arrayBuffer())})}
   const d=new Date(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  await saveFile(clean(`Pre-Func ${proj.mode==='job'?'725 12th Street':(proj.project||'forms')} ${ds}`)+'.zip',await buildZip(files,false))}
+  await saveFile(clean(`Pre-Func ${proj.mode==='job'?jobDef(proj.jobId).short:(proj.project||'forms')} ${ds}`)+'.zip',await buildZip(files,false))}
   catch(e){toast('Couldn\'t build the zip. Try again.')}finally{b.disabled=false}};
 
 
@@ -716,12 +735,11 @@ setInterval(syncUI,30000);
 /* ---------- start ---------- */
 if(window.claude)document.body.classList.add('claude');
 if(!window.claude){document.body.classList.add('noai');$('#lede').textContent='Pick a unit to open its binder sheet and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Each field has a How to fill guide. Download the completed Word form when you\'re done.'}
-setMode(proj.mode==='lib'?'lib':'job');
+if(!JOBS.some(j=>j.id===proj.jobId))proj.jobId='725';setMode(proj.mode==='lib'?'lib':'job');
 if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
-  try{const [j,l]=await Promise.all([getJson('job725/index.json'),getJson('forms/list.json')]);JOB=j;LIB=l;
-    for(const t of JOB.tags)TAGS[t.tag]=t;for(const f of LIB)LIBID[f.id]=f;fillTypes();
-    $('#tagList').innerHTML=JOB.tags.map(t=>`<option value="${esc(t.tag)}">${esc(titleCase(t.desc))} · ${esc(t.loc)}</option>`).join('')}
+  try{const l=await getJson('forms/list.json');LIB=l;for(const f of LIB)LIBID[f.id]=f;
+    await Promise.all([...new Set([proj.jobId,...store.get('pf2-units',[]).filter(o=>o&&o.src&&o.src.kind==='job').map(o=>jobOf(o.src))])].map(id=>loadJob(id).catch(()=>{})))}
   catch(e){banner('The form library didn\'t load. Reload the page.');return}
   for(const o of store.get('pf2-units',[])){if(!o||!o.id)continue;
     const u=Object.assign({head:{},vals:{},notes:'',ai:'',hint:''},o,{photos:[],check:new Set(o.check||[]),by:new Set(o.by||[]),restored:true,el:null,ctl:null,M:null,secBusy:{}});
