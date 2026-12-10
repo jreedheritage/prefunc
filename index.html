@@ -367,8 +367,10 @@ function addPhotos(u,fs,sec){if(SA)return addPhotosSA(u,fs,sec);const ps=fs.map(
   if(!aiOff)queueRead(u,true);else renderUnit(u)}
 /* a seed carries timestamp 1, so any edit made on any iPad wins over it when syncing */
 function applySeed(u,sd){if(!sd)return;u.ft=u.ft||{};let n=0;
+  for(const k of Object.keys(u.ft))if(u.ft[k]===1){delete u.vals[k];delete u.ft[k];u.by.delete(k);u.check.delete(k);n++}
   for(const [k,v] of Object.entries(sd.vals||{}))if(!(k in u.ft)&&!hasVal(u.vals[k])){u.vals[k]=v;u.ft[k]=1;u.by.add(k);n++}
   for(const k of sd.check||[])if(u.ft[k]===1)u.check.add(k);
+  if(u.nt===1){u.notes='';u.nt=0}
   if(sd.notes&&!u.notes&&!u.nt){u.notes=sd.notes;u.nt=1;n++}
   if(n){if(u._snap){u._snap.vals=JSON.parse(J(u.vals));u._snap.notes=u.notes||''}}}
 async function loadUnit(u){u.M=null;renderUnit(u);if(!u.src)return;
