@@ -132,7 +132,8 @@ label.f{display:grid;gap:3px;font-size:14px;font-weight:600;align-content:start}
 .cu{border-bottom:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}.cu h3{font-size:21px;overflow-wrap:anywhere}.cu p{margin:0;font-size:15px;overflow-wrap:anywhere;white-space:pre-line}
 .cu details{grid-column:1/-1}.cu summary{cursor:pointer;min-height:36px;font-weight:600;color:var(--link)}.cu details button{display:block;width:100%;text-align:left;min-height:44px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer;padding:8px 4px}
 .vis{border-top:1px solid var(--line);padding:12px 0}.vis h3{font-size:19px}.vis p{margin:4px 0;white-space:pre-line;overflow-wrap:anywhere}.vis ul{margin:4px 0;padding-left:20px}
-#past{max-height:88vh}#past .top{display:flex;gap:12px;justify-content:space-between;align-items:start;margin-bottom:10px}
+#rec{max-height:88vh}#rec .top,#rec .vis summary{}.vis .meta{font-size:14px;color:var(--mute);margin:2px 0 6px}.vis b{font-weight:600}.vis details summary{cursor:pointer;color:var(--link);font-weight:600;min-height:36px}
+#past{max-height:88vh}#rec .top,#past .top{display:flex;gap:12px;justify-content:space-between;align-items:start;margin-bottom:10px}
 #edC form{display:grid;gap:12px}
 @media(max-width:700px){.cu{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -155,6 +156,7 @@ dialog h2{font-size:26px}dialog canvas{display:block;width:100%;height:min(260px
 <dialog id="pad" aria-labelledby="padH"><h2 id="padH"></h2><p class="rev" id="rev"></p><canvas id="cv" aria-label="Sign here with a finger or pencil"></canvas>
   <div class="acts"><button class="btn" id="padOk">Use signature</button><button class="btn g" id="padClr">Clear</button><button class="btn g" id="padX">Cancel</button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
+<dialog id="rec" aria-labelledby="recH"><div class="top"><h2 id="recH"></h2><button class="btn g" id="recX">Close</button></div><p class="small" id="recMsg" role="status"></p><div id="recL"></div></dialog>
 <dialog id="past" aria-labelledby="pastH"><div class="top"><h2 id="pastH"></h2><button class="btn g" id="pastX">Close</button></div><p class="small" id="pastMsg" role="status"></p><div id="pastL"></div></dialog>
 <dialog id="edC" aria-labelledby="edH"><form><h2 id="edH"></h2><label class="f">Customer name<input name="name" autocomplete="off" required></label>
   <div class="g2 one"><label class="f">Contact person<input name="contact" autocomplete="off"></label><label class="f">Phone<input name="phone" type="tel" autocomplete="off"></label></div><label class="f">Email<input name="email" inputmode="email" autocapitalize="off" autocomplete="off"></label>
@@ -232,7 +234,22 @@ function drawPick(){const c=byName(t.f.Customer_Name),l=custs(),b=$('#keepC');$(
   $('#pastC').hidden=!c;b.hidden=!String(t.f.Customer_Name||'').trim()||(c&&!diffC(c));b.textContent=c?'Update saved customer':'Save as a customer';
   $('#dlSite').innerHTML=opts(c?siteList(c):[]);$('#dlUnit').innerHTML=opts(c?live().filter(x=>norm(x.f.Customer_Name)===norm(c.name)).map(x=>x.f.Unit_Equip_ID):[])}
 $('#pickC').onchange=e=>{const c=CU[e.target.value];if(!c)return;useC(c);touch();draw()};
-$('#pastX').onclick=()=>$('#past').close();
+$('#pastX').onclick=()=>$('#past').close();$('#recX').onclick=()=>$('#rec').close();
+/* quick reference: a customer's 3 most recent tickets, no prices */
+let recFor='';
+async function recent(c){if(!c)return;const me=recFor=c.id+Date.now(),S=v=>String(v??''),m=new Map(),hrs=r=>(num(r.reg)||0)+(num(r.ot)||0)+(num(r.dt)||0);
+  for(const x of live())if(norm(x.f.Customer_Name)===norm(c.name)&&(x.at||x.sub))m.set(x.id,{date:S(x.f.Date),ticket:S(x.f.Ticket),unit:S(x.f.Unit_Equip_ID),type:C.type.filter(([k])=>x.c[k]).map(y=>y[1]).join(', ')+(x.c.chk_Other&&x.f.Other?': '+x.f.Other:''),status:C.status.filter(([k])=>x.c[k]).map(y=>y[1]).join(', '),work:S(x.f.Work_performed),notes:S(x.f.Notes_Recommendations),
+    techs:x.lab.filter(used).map(r=>({name:S(r.name),hrs:hrs(r)})),mat:x.mat.filter(used).map(p=>({qty:S(p.qty),part:S(p.part),desc:S(p.desc)})),here:!x.sub});
+  const show=msg=>{const l=[...m.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3),cut=t=>t.length>130?t.slice(0,120).replace(/\s+\S*$/,'')+'…':t;
+    $('#recMsg').textContent=msg||(l.length?'':'No tickets for this customer yet.');
+    $('#recL').innerHTML=l.map(v=>`<div class="vis"><h3>${esc([fD(v.date)||'No date',v.ticket&&'#'+v.ticket].filter(Boolean).join(' · '))}</h3><p class="meta">${esc([v.type,v.status||'No status',v.unit,v.here&&'Not submitted yet'].filter(Boolean).join(' · '))}</p>`+
+      (v.work.trim()?`<p><b>Work:</b> ${esc(v.work)}</p>`:'')+(v.techs.length?`<p><b>Crew:</b> ${esc(v.techs.map(t=>t.name+(t.hrs?' '+cents(t.hrs)+' hrs':'')).join(', ')||'')}</p>`:'')+
+      (v.mat.length?`<p><b>Materials:</b></p><ul>${v.mat.map(p=>`<li>${esc([p.qty&&p.qty+' ×',p.part,p.desc].filter(Boolean).join(' '))}</li>`).join('')}</ul>`:'')+
+      (v.notes.trim()?(v.notes.length>320?`<details><summary>Notes: ${esc(cut(v.notes).split('\n')[0])}</summary><p>${esc(v.notes)}</p></details>`:`<p><b>Notes:</b> ${esc(v.notes)}</p>`):'')+`</div>`).join('')};
+  const far=SA&&mailUrl&&shared.at;$('#recH').textContent=c.name+': last 3 tickets';show(far?'Checking the shared records…':'');$('#rec').showModal();if(!far)return;
+  try{const j=await post({op:'recent',customer:c.name});if(me!==recFor)return;if(!Array.isArray(j.visits))throw{};
+    for(const v of j.visits)if(v&&!(m.get(v.id)?.here))m.set(v.id,{date:S(v.date),ticket:S(v.ticket),unit:S(v.unit),type:S(v.type),status:S(v.status),work:S(v.work),notes:S(v.notes),techs:(Array.isArray(v.techs)?v.techs:[]).map(t=>({name:S(t.name),hrs:Number(t.hrs)||0})),mat:(Array.isArray(v.mat)?v.mat:[]).map(p=>({qty:S(p.qty),part:S(p.part),desc:S(p.desc)}))});show()}
+  catch(e){if(me===recFor)show('Couldn\'t reach the shared records, so this is only what\'s on this device.')}}
 let pastFor='';
 $('#pastC').onclick=async()=>{const c=byName(t.f.Customer_Name);if(!c)return;const me=pastFor=c.id+Date.now(),S=v=>String(v??''),m=new Map();
   for(const x of live())if(x.id!==t.id&&norm(x.f.Customer_Name)===norm(c.name))m.set(x.id,{date:S(x.f.Date),unit:S(x.f.Unit_Equip_ID),notes:S(x.f.Notes_Recommendations),mat:x.mat.filter(used)});
@@ -253,14 +270,14 @@ function drawTrack(){const a=$('#track');a.hidden=!(SA&&mailUrl&&shared.sheet);i
 $('.tabs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){flush();go(b.dataset.go)}};
 const shareText=()=>SA?(shared.at&&mailUrl?'Shared with every device that has your send link. Last updated '+when(shared.at)+'.'+(shareErr?' The last try didn\'t go through, so it will try again.':''):'Saved on this device only.'):cloud?'Saved to your Claude account.':'Saved on this device.';
 function drawC(){const q=norm($('#findC').value),all=custs(),l=all.filter(c=>!q||norm([c.name,c.contact,c.phone,c.email,c.sites,c.billing].join(' ')).includes(q)),open=new Set($$('#custs details[open]').map(e=>e.dataset.id));$('#shareMsg').textContent=all.length+(all.length===1?' customer. ':' customers. ')+shareText();
-  $('#custs').innerHTML=l.map(c=>{const h=live().filter(x=>norm(x.f.Customer_Name)===norm(c.name));return `<div class="cu"><div><h3>${esc(c.name)}</h3><p>${esc([c.plan&&'Service contract',[c.contact,c.phone,c.email].filter(Boolean).join(' · '),...siteList(c)].filter(Boolean).join('\n'))}</p></div><div class="acts"><button class="btn" data-nt="${esc(c.id)}">New ticket</button><button class="btn g" data-ed="${esc(c.id)}">Edit</button></div>${h.length?`<details data-id="${esc(c.id)}"${open.has(c.id)?' open':''}><summary>${h.length} ${h.length===1?'ticket':'tickets'}, last ${esc(fD(h[0].f.Date)||'undated')}</summary>${h.slice(0,50).map(x=>`<button data-op="${esc(x.id)}">${esc([fD(x.f.Date),x.f.Unit_Equip_ID,String(x.f.Work_performed||'No work entered').slice(0,110)].filter(Boolean).join(' · '))}</button>`).join('')}</details>`:''}</div>`}).join('')||`<p style="padding:24px 0">${all.length?'No customer matches that.':'No customers yet. Add one here, or fill out a ticket and they\'re saved when you submit it.'}</p>`}
+  $('#custs').innerHTML=l.map(c=>{const h=live().filter(x=>norm(x.f.Customer_Name)===norm(c.name));return `<div class="cu"><div><h3>${esc(c.name)}</h3><p>${esc([c.plan&&'Service contract',[c.contact,c.phone,c.email].filter(Boolean).join(' · '),...siteList(c)].filter(Boolean).join('\n'))}</p></div><div class="acts"><button class="btn" data-nt="${esc(c.id)}">New ticket</button><button class="btn g" data-rc="${esc(c.id)}">Last 3 tickets</button><button class="btn g" data-ed="${esc(c.id)}">Edit</button></div>${h.length?`<details data-id="${esc(c.id)}"${open.has(c.id)?' open':''}><summary>${h.length} ${h.length===1?'ticket':'tickets'}, last ${esc(fD(h[0].f.Date)||'undated')}</summary>${h.slice(0,50).map(x=>`<button data-op="${esc(x.id)}">${esc([fD(x.f.Date),x.f.Unit_Equip_ID,String(x.f.Work_performed||'No work entered').slice(0,110)].filter(Boolean).join(' · '))}</button>`).join('')}</details>`:''}</div>`}).join('')||`<p style="padding:24px 0">${all.length?'No customer matches that.':'No customers yet. Add one here, or fill out a ticket and they\'re saved when you submit it.'}</p>`}
 $('#findC').oninput=drawC;let edId='';const edF=$('#edC form');
 function edit(c){edId=c?c.id:'';$('#edH').textContent=c?'Edit customer':'Add customer';for(const k of ['name','contact','phone','email','sites','billing'])edF.elements[k].value=c?c[k]||'':'';edF.elements.plan.checked=!!(c&&c.plan);$('#edDel').hidden=!c;$('#edC').showModal()}
 $('#addC').onclick=()=>edit();$('#edX').onclick=()=>$('#edC').close();
 edF.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(edF)),n=v.name.trim(),dup=byName(n);if(!n)return;if(dup&&dup.id!==edId){toast('There\'s already a customer named '+dup.name);return}
   saveC({...(CU[edId]||newC(n)),...v,plan:v.plan||'',name:n,sites:siteList(v).join('\n')});$('#edC').close();toast('Saved '+n)};
 $('#edDel').onclick=e=>twice(e.currentTarget,'Tap again to remove',()=>{saveC({...CU[edId],gone:true});$('#edC').close();toast('Removed. Their past tickets are still here.')});
-$('#custs').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.ed)edit(CU[d.ed]);else if(d.op&&T[d.op]){flush();open(T[d.op]);go('ticket')}else if(d.nt){flush();open(blank());useC(CU[d.nt]);touch();draw();go('ticket')}};
+$('#custs').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.ed)edit(CU[d.ed]);else if(d.rc)recent(CU[d.rc]);else if(d.op&&T[d.op]){flush();open(T[d.op]);go('ticket')}else if(d.nt){flush();open(blank());useC(CU[d.nt]);touch();draw();go('ticket')}};
 
 /* ---------- tracking: submitted tickets go to the office's private Google Sheet ---------- */
 const withT=(x,fn)=>{const k=t;t=x;try{return fn()}finally{t=k}};
