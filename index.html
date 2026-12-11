@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nameplate to Pre-Func</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pre-Func"><meta name="theme-color" content="#b3261e">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pre-Func"><meta name="theme-color" content="#141414">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: jobsite tool: plain, quick, trustworthy; nothing that slows a tech down
    IDEA: a stamped equipment nameplate and its engraved phenolic ID tag
    PICTURE: the start panel is a blank riveted plate; each unit card wears a red engraved tag
-   COLOUR and TYPE: paper white + graphite ink, tag red, highlighter yellow on filled values; Barlow Condensed, Barlow, Plex Mono for values
+   COLOUR and TYPE: Heritage black, white and gold (from the logo), black ID tags with gold lettering, highlighter yellow on filled values; Barlow Condensed, Barlow, Plex Mono for values
    LAYOUT: title, job switch, crew strip, plate start panel, then unit cards (photos left, the whole form right) */
 :root{color-scheme:light dark;
- --bg:light-dark(#fafaf7,#121416);--card:light-dark(#fff,#1b1e21);--ink:light-dark(#1b1f23,#eceeef);
- --mute:light-dark(#5b6268,#a3aab0);--line:light-dark(#d9dbd5,#30353a);--soft:light-dark(#f2f2ee,#23272b);
- --s1:light-dark(#eef0ec,#30353a);--s2:light-dark(#cdd0ca,#202428);--rivet:light-dark(#9fa39c,#59606a);
- --tag:#b3261e;--hi:light-dark(#fff0a0,#4b4212);--chk:light-dark(#c2410c,#ff9a4d);--ok:light-dark(#1d6b3a,#79d9a2);--bad:light-dark(#a61b1b,#ff8080);
+ --bg:light-dark(#fff,#0e0e0e);--card:light-dark(#fff,#181818);--ink:light-dark(#141414,#f2efe8);
+ --mute:light-dark(#5c5a55,#b3ada2);--line:light-dark(#d4cfc4,#3a3731);--soft:light-dark(#f5f1e8,#1f1d19);
+ --s1:light-dark(#f8f5ef,#2a2824);--s2:light-dark(#e4ddcf,#1a1916);--rivet:light-dark(#b39a6b,#7a6a4a);
+ --tag:#141414;--gold:light-dark(#a8874f,#c9a96e);--hi:light-dark(#fff0a0,#4b4212);--chk:light-dark(#c2410c,#ff9a4d);--ok:light-dark(#1d6b3a,#79d9a2);--bad:light-dark(#a61b1b,#ff8080);
  --yes:light-dark(#1d6b3a,#3f9f68);--no:light-dark(#b3261e,#d9534f);--na:light-dark(#5b6268,#7d858c);
- --btn:light-dark(#1b1f23,#eceeef);--btnink:light-dark(#fff,#121416)}
+ --btn:light-dark(#141414,#f2efe8);--btnink:light-dark(#fff,#141414)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -165,11 +165,27 @@ details.how p{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border-ra
 @media(max-width:900px){.ubody{grid-template-columns:minmax(0,1fr)}.photos{border-right:0;border-bottom:1px solid var(--line)}.photos .in{position:static}.photos .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}.uhead{position:static}}
 @media(max-width:700px){.proj{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.uhead{grid-template-columns:auto minmax(0,1fr)}.right{grid-column:1/-1;justify-content:space-between}.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hits button{grid-template-columns:7em minmax(0,1fr)}.hits em{display:none}}
 @media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}.ck{grid-template-columns:minmax(0,1fr) auto}.ck .ckx{grid-column:1/-1;order:3}.photos .grid2{grid-template-columns:repeat(3,minmax(0,1fr))}.proj,.meta{grid-template-columns:minmax(0,1fr)}.yn button{min-width:44px}}
+/* Heritage theme */
+:focus-visible{outline-color:color-mix(in srgb,var(--gold) 75%,transparent)}
+.tag{color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold),0 1px 2px #0003}.tag input{color:var(--gold)}.tag input::placeholder{color:color-mix(in srgb,var(--gold) 65%,transparent)}
+.tag::before,.tag::after{background:color-mix(in srgb,var(--gold) 55%,#000)}
+.btn.big{border-bottom:4px solid var(--gold)}.btn.big small{color:var(--gold);opacity:1}
+details.sec{border-top-color:var(--gold)}
+header.top{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;padding:clamp(18px,3vw,32px);margin-bottom:6px;background:#0d0d0d;color:#fff;border-bottom:4px solid var(--gold)}
+header.top p{color:#e6e1d6}header.top h1{text-shadow:0 2px 12px #000}
+.logo{display:inline-block;background:#fff;border-radius:10px;padding:10px 16px;margin-bottom:14px;box-shadow:0 6px 20px #0007}.logo img{display:block;width:min(240px,60vw);height:auto}
+.hero{position:absolute;inset:0;z-index:-1}.hero i{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;animation:fade 24s infinite}.hero i:first-child{opacity:1}
+.hero i:nth-child(2){animation-delay:8s}.hero i:nth-child(3){animation-delay:16s}.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000d,#0008 60%,#0005)}
+@keyframes fade{0%{opacity:0}6%{opacity:1}33%{opacity:1}39%{opacity:0}100%{opacity:0}}
+header.top .modes{background:#0007;border-color:#fff4}header.top .modes button{color:#e6e1d6}header.top .modes button[aria-pressed=true]{background:var(--gold);color:#141414}
+@media(prefers-reduced-motion:reduce){.hero i{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header>
+<header class="top">
+  <div class="hero" aria-hidden="true"><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/readytogo2.jpg)"></i><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/welderhomeblack.jpg)"></i><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/welderhome.jpg)"></i></div>
+  <div class="logo"><img src="logo.png" alt="Heritage Mechanical" width="402" height="68"></div>
   <h1>Nameplate to pre-func</h1>
   <p id="lede">Open a unit's binder sheet, photograph its plates, and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Download the completed Word form when you're done.</p>
   <div class="modes" role="group" aria-label="Forms" id="modes"></div>
