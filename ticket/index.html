@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily service ticket</title>
 <meta name="claude:search" content="Heritage Mechanical daily service ticket app. A technician describes the job or adds photos, Claude fills the ticket, hours and totals add up, repeat customers come from a saved list, technician and customer sign on screen, and it saves the finished company PDF. Navy form bars on white. Also: work order, service report, field ticket, time and material ticket.">
-<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Service Ticket"><meta name="theme-color" content="#1f3a5f">
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Service Ticket"><meta name="theme-color" content="#141414">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: jobsite tool, sister to the pre-func app: plain, quick, trustworthy
    IDEA: the company's own paper ticket, working
    PICTURE: the ticket itself, with its navy section bars
-   COLOUR and TYPE: form navy on white, highlighter yellow on values Claude filled; Barlow Condensed, Barlow
+   COLOUR and TYPE: Heritage black, white and gold (from the logo), highlighter yellow on values Claude filled; Barlow Condensed, Barlow
    LAYOUT: title and ticket picker, tell-Claude panel, the ticket, a docked total with Save PDF */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111519);--card:light-dark(#fff,#191e24);--ink:light-dark(#171c22,#edf0f3);--mute:light-dark(#56606b,#a5afba);--line:light-dark(#c9d0d8,#38424d);--cell:light-dark(#e7edf6,#222b36);--navy:light-dark(#1f3a5f,#2c5285);--link:light-dark(#1f3a5f,#a9c8f2);--hi:light-dark(#fff0a0,#4b4212);--bad:light-dark(#a61b1b,#ff8d8d);--ok:light-dark(#1d6b3a,#79d9a2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--card:light-dark(#fff,#181818);--ink:light-dark(#141414,#f2efe8);--mute:light-dark(#5c5a55,#b3ada2);--line:light-dark(#d4cfc4,#3a3731);--cell:light-dark(#f5f1e8,#1f1d19);--navy:light-dark(#141414,#262626);--gold:light-dark(#a8874f,#c9a96e);--link:light-dark(#7a5c26,#d9be86);--hi:light-dark(#fff0a0,#4b4212);--bad:light-dark(#a61b1b,#ff8d8d);--ok:light-dark(#1d6b3a,#79d9a2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
@@ -36,7 +36,7 @@ textarea{resize:vertical;display:block}:disabled{opacity:.75}
 header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:14px 28px;align-items:end;margin-bottom:20px}
 header h1{font-size:clamp(34px,5vw,46px);line-height:1.05}
 .pick{display:grid;gap:8px}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--navy);margin-bottom:20px}.tabs button{flex:0 1 160px;min-height:48px;border:0;border-radius:7px 7px 0 0;background:var(--cell);font-weight:600;cursor:pointer}.tabs a{flex:0 1 160px;min-height:48px;display:grid;place-items:center;border-radius:7px 7px 0 0;background:var(--cell);color:inherit;text-decoration:none;font-weight:600}.tabs [aria-current]{background:var(--navy);color:#fff}
+.tabs{display:flex;gap:4px;border-bottom:3px solid var(--gold);margin-bottom:20px}.tabs button{flex:0 1 160px;min-height:48px;border:0;border-radius:7px 7px 0 0;background:var(--cell);font-weight:600;cursor:pointer}.tabs a{flex:0 1 160px;min-height:48px;display:grid;place-items:center;border-radius:7px 7px 0 0;background:var(--cell);color:inherit;text-decoration:none;font-weight:600}.tabs [aria-current]{background:var(--navy);color:#fff}
 @media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header>
@@ -45,12 +45,13 @@ header h1{font-size:clamp(34px,5vw,46px);line-height:1.05}
     <div class="acts"><button class="btn" id="new">New ticket</button><button class="btn g" id="copy">Copy for another day</button><button class="btn g" id="del">Delete</button></div></div>
 </header>
 <style>
-.home{display:grid;gap:16px;max-width:560px;margin:3vh auto 0}
+.home{display:grid;gap:16px;max-width:560px;margin:2vh auto 0}.logo{justify-self:center;background:#fff;border-radius:14px;padding:14px 22px;margin-bottom:6px}.logo img{display:block;width:clamp(150px,40vw,220px);height:auto}
 .big{display:grid;gap:4px;justify-items:start;text-align:left;min-height:128px;padding:20px 24px;border-radius:12px;border:2px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;font:600 30px/1.1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
-.big span{font:400 16px/1.4 Barlow,Arial,sans-serif;opacity:.9}.big.g{background:var(--card);color:var(--ink)}
+.big span{font:400 16px/1.4 Barlow,Arial,sans-serif;color:var(--gold)}.big.g span{color:var(--mute)}.big{border-bottom:5px solid var(--gold)}.big.g{background:var(--card);color:var(--ink)}
 .home .acts{justify-content:center;margin-top:4px}.home a{color:var(--link);font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
 </style>
 <section class="home" data-v="home" hidden>
+  <div class="logo"><img src="logo.png" alt="Heritage Mechanical" width="510" height="454"></div>
   <button class="big" id="hNew">New customer<span>Start a new daily service ticket</span></button>
   <button class="big g" id="hOld">Existing customer<span>Pick from the customer list</span></button>
   <div class="acts"><button class="btn g" id="hLast">Open the last ticket</button><a id="track2" target="_blank" rel="noopener noreferrer" hidden>Tracking</a></div>
@@ -77,7 +78,7 @@ header h1{font-size:clamp(34px,5vw,46px);line-height:1.05}
 
 <style>
 fieldset{border:0;margin:0;padding:0}
-.bar{background:var(--navy);color:#fff;font-size:19px;font-weight:600;padding:5px 12px;margin:26px 0 12px;border-radius:3px}
+.bar{background:var(--navy);color:#fff;border-left:6px solid var(--gold);font-size:19px;font-weight:600;padding:5px 12px;margin:26px 0 12px;border-radius:3px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
 label.f{display:grid;gap:3px;font-size:14px;font-weight:600;align-content:start}
 .ai{background:var(--hi)!important}
@@ -96,9 +97,9 @@ label.f{display:grid;gap:3px;font-size:14px;font-weight:600;align-content:start}
 .sumr b{font-variant-numeric:tabular-nums}
 .ot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-top:12px;color:var(--mute)}.ot input,.ot select{width:auto!important}.ot input{max-width:74px}
 .tot{width:100%;border-collapse:collapse}.tot td{border:1px solid var(--line);padding:8px 12px}.tot td:first-child{background:var(--cell);font-weight:600}.tot td:last-child{text-align:right;font-variant-numeric:tabular-nums;width:45%}
-.tot tr:last-child td{background:var(--navy);color:#fff;font-weight:600;font-size:19px}
+.tot tr:last-child td{background:var(--navy);color:#fff;border-top:3px solid var(--gold);font-weight:600;font-size:19px}
 .sig{border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;gap:12px;align-content:start}.sig h3{font-size:20px}
-.sigb{height:96px;border:1px dashed var(--line);border-radius:6px;background:#fff;color:#1f3a5f;cursor:pointer;width:100%;font-weight:600;padding:4px}.sigb svg{width:100%;height:100%}
+.sigb{height:96px;border:1px dashed var(--line);border-radius:6px;background:#fff;color:#141414;cursor:pointer;width:100%;font-weight:600;padding:4px}.sigb svg{width:100%;height:100%}
 .clk{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:20px}.clk .btn{min-height:60px;min-width:200px;font-size:20px}.clk .on{background:#b3261e;border-color:#b3261e}.clk span{flex:1 1 220px}
 .send{margin-top:24px;display:grid;gap:8px;text-align:center}.send .btn{min-height:60px;font-size:20px}.mail{display:flex;gap:10px;justify-content:center}.mail .btn,.send .sig .btn{min-height:44px;font-size:16px}.send .need{color:var(--bad);font-weight:600}
 .lock{margin:20px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:10px 14px}

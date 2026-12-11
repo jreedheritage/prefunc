@@ -1,5 +1,5 @@
 /* Works offline: newest copy when online, saved copy when not. Only touches its own cache. */
-const V='ticket-1',FILES=['./','pdf.js','pdf-lib.min.js','ticket.pdf','manifest.json','icon-180.png','icon-192.png'];
+const V='ticket-2',FILES=['./','logo.png','pdf.js','pdf-lib.min.js','ticket.pdf','manifest.json','icon-180.png','icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ticket-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!(u.origin===location.origin||/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)))return;
