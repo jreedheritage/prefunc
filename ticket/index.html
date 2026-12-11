@@ -276,7 +276,7 @@ function drawLists(){const p=parts();$('#dlCust').innerHTML=opts(custs().map(c=>
 
 /* ---------- pages ---------- */
 let page='ticket';
-function go(p){page=p;$$('[data-v]').forEach(e=>e.hidden=e.dataset.v!==p);$('.tabs').hidden=p==='home';$('#saved').hidden=p==='home';$('#tell').hidden=p!=='ticket'||!sample;$$('.tabs button').forEach(b=>b.dataset.go===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(p==='cust'){drawC();share()}scrollTo(0,0)}
+function go(p){page=p;$$('[data-v]').forEach(e=>e.hidden=e.dataset.v!==p);$('.tabs').hidden=p==='home';$('#saved').hidden=p==='home';$('.tabs [data-go=ticket]').hidden=p==='cust';$('#tell').hidden=p!=='ticket'||!sample;$$('.tabs button').forEach(b=>b.dataset.go===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(p==='cust'){drawC();share()}scrollTo(0,0)}
 function drawTrack(){for(const a of [$('#track'),$('#track2')]){a.hidden=!(SA&&mailUrl&&shared.sheet);if(!a.hidden)a.href=shared.sheet}}
 $('.tabs').onclick=e=>{const b=e.target.closest('[data-go]');if(b){flush();go(b.dataset.go)}};
 const shareText=()=>SA?(shared.at&&mailUrl?'Shared with every device that has your send link. Last updated '+when(shared.at)+'.'+(shareErr?' The last try didn\'t go through, so it will try again.':''):'Saved on this device only.'):cloud?'Saved to your Claude account.':'Saved on this device.';
