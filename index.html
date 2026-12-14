@@ -295,7 +295,9 @@ function stamp(u){/* field-level timestamps: whatever changed since the last sna
   if((u.notes||'')!==u._snap.notes){u.nt=now;ch=true}
   if((u.hint||'')!==(u._snap.hint||'')){u.hnt=now;ch=true}
   if(ch){u.updatedAt=now;u.updatedBy=me}snap(u)}
-function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0]),ph:u.ph||[],hint:u.hint||'',hnt:u.hnt||0,ai:u.ai||'',ait:u.ait||0,fc:u.fc||{},ask:askFor(u)||old?.ask||null}}
+function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0]),ph:u.ph||[],hint:u.hint||'',hnt:u.hnt||0,ai:u.ai||'',ait:u.ait||0,fc:u.fc||{},ask:askFor(u)||old?.ask||null,lab:labFor(u)||old?.lab||null}}
+/* label, section and design value of every filled field, for the daily typed-input review */
+function labFor(u){if(!u.M)return null;const o={};for(const s of u.M.model.sections)for(const r of s.rows||[])for(const f of [r.f,r.d,r.m,...(r.cells||[])]){if(!f||!f.id||!hasVal(u.vals[f.id]))continue;o[f.id]=[s.title||'',f===r.d?(r.label||'')+' · date':f===r.f?(r.label||f.label||''):(f.label||r.label||''),r.design||'',f.tpl||'']}return o}
 /* field catalog the daily Claude reader uses to fill values from synced photos */
 function askFor(u){if(!u.M||!(u.ph||[]).some(p=>!p.x))return null;
   return {form:u.M.model.title,sections:u.M.model.sections.filter(s=>s.ai||s.plate).map(s=>({id:s.id,title:s.title,motor:!!s.motor,fields:s.rows.flatMap(r=>[r.f,...(r.cells||[])]).filter(f=>f&&f.id&&!f.check).map(f=>({id:f.id,label:f.label,tpl:f.tpl||'',nb:f.nb||0,opts:f.opts||null}))})).filter(s=>s.fields.length)}}
