@@ -56,6 +56,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:5px 6px;b
 .jobh b{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.03em}.jobh span{font-size:14px}
 .jobh.over,.chips button.over{animation:fR 1.2s infinite}.jobh.week,.chips button.week{animation:fY 1.2s infinite}
 @media (prefers-reduced-motion:reduce){.jobh.over,.chips button.over{animation:none;background:#b91c1c}.jobh.week,.chips button.week{animation:none;background:#eab308;color:#141414}}
+.acc2 th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);text-align:left;padding:4px 6px}
+.ck2{display:grid;justify-items:center;gap:1px;font-size:12px;color:var(--mute);cursor:pointer;min-width:74px}.ck2 input{width:26px;height:26px;accent-color:#a8874f;cursor:pointer}.ck2 span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.ck2 small{font-size:11px;text-align:center}
+@media(max-width:600px){.acc2 td:nth-child(3),.acc2 td:nth-child(4){width:70px}}
+.acc2{width:100%;border-collapse:collapse}.acc2 td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}.acc2 td:first-child{width:36px;text-align:center;font-weight:700;color:var(--gold)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -138,6 +142,12 @@ function rpHTML(r,saved){if(!r)return '';const L=saved?.ft??r.est;
 function rpCalc(box){const p=JSON.parse(box.dataset.rp);const ft=parseFloat(box.querySelector('[data-ft]').value);const out=box.querySelector('.rpout');
   if(!(ft>=0)){out.textContent='';return}const over=Math.max(0,ft-p.free);const oz=over*p.rate+(p.extra||0);
   out.innerHTML=ft>p.max?`<span style="color:var(--bad)">Over the ${p.max} ft limit</span>`:oz>0?`Add ${oz.toFixed(1)} oz (${(oz/16).toFixed(2)} lb) &middot; total ${(p.fc+oz/16).toFixed(2)} lb`:`No refrigerant to add (under ${p.free} ft) &middot; total ${p.fc} lb`}
+
+const accK=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))|0;return 'a'+(h>>>0).toString(36)};
+function accTable(items,st){if(!items.length)return '<p>No accessories listed for this tag in the approved submittals.</p>';
+  const cb=(k,f,l)=>{const v=st?.[k]?.[f];return `<label class="ck2"><input type="checkbox" data-ak="${k}" data-af="${f}"${v?.v?' checked':''}><span>${l}</span>${v?.v?`<small>${esc(v.by||'')}${v.by?' · ':''}${fUSd(v.at)}</small>`:''}</label>`};
+  return `<table class="acc acc2"><tr><th></th><th>Item</th><th>Received</th><th>Installed / turned over</th></tr>${items.map(([q,t])=>{const k=accK(t);return `<tr><td>${esc(q||'•')}</td><td>${esc(t)}</td><td>${cb(k,'r','Received')}</td><td>${cb(k,'i','Installed')}</td></tr>`}).join('')}</table>`}
+const fUSd=ms=>{const d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2)};
 function body(e){const f=e.a.f;
   const filt=f?`<div><h4>Filters</h4>${f.r.length?`<table><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([n,z,t])=>`<tr><td class="q">${n}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note">${esc(f.n)}</div>`:''}</div>`:'';
   const rp=e.a.rp?rpHTML(e.a.rp,get('pf2-recs',{})[keyOf(e)]?.lsft):'';
@@ -147,8 +157,12 @@ function body(e){const f=e.a.f;
     <h4>How to do it</h4><ol>${t.T.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     ${t.last?.n?`<div class="note">Last note: ${esc(t.last.n)}</div>`:''}
     <div class="done" data-t="${t.id}"><label>Date done<input type="date" value="${iso(new Date())}" data-d></label><label>By<input type="text" value="${esc(tech)}" size="10" data-by></label><label style="flex:1;min-width:160px">Note<input type="text" placeholder="Optional" data-n></label><button class="btn" data-done>Mark done</button></div></div>`).join('')}
-    <details><summary class="ds">Accessories (from the submittal)</summary><ul>${e.a.i.map(([n,x])=>`<li>${n?esc(n)+' × ':''}${esc(x)}</li>`).join('')}</ul><p class="src">${esc(e.a.s)}</p></details></div>`}
+    <div><h4>Accessories</h4>${accTable(e.a.i,get('pf2-recs',{})[keyOf(e)]?.acc)}<p class="src">${esc(e.a.s)}</p></div></div>`}
 $('#list').addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches('details.eq')||!d.open||d.querySelector('.body'))return;const e=EQ.find(x=>keyOf(x)===d.dataset.k);d.insertAdjacentHTML('beforeend',body(e));d.querySelectorAll('.rp').forEach(rpCalc)},true);
+$('#list').addEventListener('change',ev=>{const c=ev.target.closest('[data-ak]');if(!c)return;const d=c.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);
+  const R=get('pf2-recs',{});const k=keyOf(e);const r=R[k]||{key:k,src:{kind:'job',job:e.site,tag:e.tag},tag:e.tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};const now=Date.now();
+  r.acc=Object.assign({},r.acc||{});r.acc[c.dataset.ak]=Object.assign({},r.acc[c.dataset.ak]||{},{[c.dataset.af]:{v:c.checked,by:tech,at:now}});r.updatedAt=Math.max(r.updatedAt||0,now);R[k]=r;set('pf2-recs',R);
+  const sm=c.parentElement.querySelector('small');if(c.checked){const t=`${tech}${tech?' · ':''}${fUSd(now)}`;sm?sm.textContent=t:c.parentElement.insertAdjacentHTML('beforeend',`<small>${esc(t)}</small>`)}else sm?.remove()});
 $('#list').addEventListener('input',ev=>{const b=ev.target.closest('.rp');if(b)rpCalc(b)});
 $('#list').addEventListener('click',ev=>{if(ev.target.matches('[data-rpsave]')){const b=ev.target.closest('.rp');const d=b.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);const ft=parseFloat(b.querySelector('[data-ft]').value);if(!(ft>0)){toast('Enter the line length in feet.');return}
   const R=get('pf2-recs',{});const k=keyOf(e);const r=R[k]||{key:k,src:{kind:'job',job:e.site,tag:e.tag},tag:e.tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};r.lsft={ft,by:tech,at:Date.now()};r.updatedAt=Math.max(r.updatedAt||0,r.lsft.at);R[k]=r;set('pf2-recs',R);toast(e.tag+': line length saved.');d.querySelector('.body').remove();d.insertAdjacentHTML('beforeend',body(e));d.querySelectorAll('.rp').forEach(rpCalc);return}

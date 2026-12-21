@@ -28,6 +28,7 @@ textarea{resize:vertical;display:block}:disabled{opacity:.75}
 .btn.g{background:transparent;color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:default}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.small{font-size:14px;color:var(--mute);margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.allapps{grid-column:1/-1;justify-self:center;position:relative;z-index:2;display:block;width:max-content;margin:0 auto 14px;background:#c9a96e;color:#141414 !important;font:700 18px Barlow,Arial,sans-serif;letter-spacing:.02em;text-decoration:none;padding:10px 22px;border-radius:999px;box-shadow:0 2px 6px #0006;border:2px solid #fff}.allapps:hover,.allapps:focus-visible{background:#fff}
 </style>
 </head>
 <body>
@@ -40,6 +41,7 @@ header h1{font-size:clamp(34px,5vw,46px);line-height:1.05}
 @media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header>
+  <a class="allapps" href="../hub/">&#8962; Home</a>
   <div><h1>Daily service ticket</h1><p class="small" id="saved" role="status">Heritage Mechanical</p></div>
   <div class="pick" data-v="ticket"><select id="list" aria-label="Open a ticket"></select>
     <div class="acts"><button class="btn" id="new">New ticket</button><button class="btn g" id="copy">Copy for another day</button><button class="btn g" id="del">Delete</button></div></div>
@@ -59,7 +61,7 @@ body.home .hero{display:block}body.home{background:#0d0d0d}body.home header{grid
   <div class="logo"><img src="logo.png" alt="Heritage Mechanical" width="402" height="68"></div>
   <button class="big" id="hNew">New customer<span>Start a new daily service ticket</span></button>
   <button class="big g" id="hOld">Existing customer<span>Pick from the customer list</span></button>
-  <div class="acts"><button class="btn g" id="hLast">Open the last ticket</button><a class="btn g" href="../hub/">All apps</a><a id="track2" target="_blank" rel="noopener noreferrer" hidden>Tracking</a></div>
+  <div class="acts"><button class="btn g" id="hLast">Open the last ticket</button><a id="track2" target="_blank" rel="noopener noreferrer" hidden>Tracking</a></div>
 </section>
 <nav class="tabs" aria-label="Pages"><button data-go="home">Home</button><button data-go="ticket" aria-current="page">Ticket</button><button data-go="cust">Customers</button><a id="track" target="_blank" rel="noopener noreferrer" hidden>Tracking</a></nav>
 
