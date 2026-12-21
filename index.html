@@ -329,13 +329,29 @@ async function showAcc(job,tag){let A;try{A=await loadAcc(job)}catch(e){toast('T
   const a=A[tag];const it=JD[job]?.map[tag];const L=a?.l||{};
   const log=Object.keys(L).length?`<div class="kv">${[['Vendor',L.vendor],['Submittal #',L.sub],['Status',L.status],['Required onsite',fUS(pISO(L.onsite))],['Released',fUS(pISO(L.rel))],['Delivered',fUS(pISO(L.deliv))||L.deliv]].filter(x=>x[1]).map(([k,v])=>`<b>${k}</b><span>${esc(v)}</span>`).join('')}</div>`:'';
   openSheet(tag+' accessories and filters',`<div><b>${esc(titleCase(it?.desc||''))}</b>${it?.loc?' · '+esc(it.loc):''}</div>
-   ${filtHTML(a?.f,'Filters')}${a?.f?'<h4 style="margin:6px 0 0">Accessories</h4>':''}
+   ${filtHTML(a?.f,'Filters')}${rpHTML(a?.rp,RECS[keyFor(job,tag)]?.lsft)}${a?.f?'<h4 style="margin:6px 0 0">Accessories</h4>':''}
    ${a&&a.i.length?`<table class="acc">${a.i.map(([q,t])=>`<tr><td>${esc(q||'•')}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'<p>No accessories listed for this tag in the approved submittals.</p>'}
    ${a?.n?`<div class="note">${esc(a.n)}</div>`:''}
    <div class="src">Source: ${esc(a?.s||'not found')}</div>${log?'<h4 style="margin:6px 0 0">Equipment log</h4>'+log:''}
    <div class="acts"><button class="btn ghost" data-mxunit="${esc(tag)}">Maintenance for ${esc(tag)}</button></div>`);
-  $('#shB').querySelector('[data-mxunit]').onclick=()=>showMxUnit(job,tag)}
+  $('#shB').querySelector('[data-mxunit]').onclick=()=>showMxUnit(job,tag);
+  const rp=$('#shB').querySelector('.rp');if(rp){rpCalc(rp);rp.oninput=()=>rpCalc(rp);rp.querySelector('[data-rpsave]').onclick=()=>{const ft=parseFloat(rp.querySelector('[data-ft]').value);if(!(ft>0)){toast('Enter the line length in feet.');return}
+    const k=keyFor(job,tag);const r=RECS[k]||{key:k,src:{kind:'job',job,tag},tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};r.lsft={ft,by:proj.by||'',at:Date.now()};r.updatedAt=Math.max(r.updatedAt||0,r.lsft.at);RECS[k]=r;store.set('pf2-recs',RECS);syncUI();toast(tag+': line length saved. Sync to share it.');showAcc(job,tag)}}}
 const MX_SHIFT=3;/* months added to every maintenance start date */
+
+function rpHTML(r,saved){if(!r)return '';const L=saved?.ft??r.est;
+  return `<div class="rp" data-rp='${JSON.stringify({fc:r.fc,free:r.free,rate:r.rate,extra:r.extra,max:r.max})}'><h4 style="margin:0 0 4px">Refrigerant piping</h4>
+  <table class="ftab"><tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Outdoor unit</td><td><b>${esc(r.odu)}</b> (Hitachi ${esc(r.size)})</td></tr>
+  <tr><td>Line sizes</td><td><b>${esc(r.liq)} in liquid / ${esc(r.gas)} in gas</b>, copper, flare connections, insulate each line separately</td></tr>
+  <tr><td>Refrigerant</td><td>${esc(r.ref)}, factory charge <b>${r.fc} lb</b> (good for ${r.free} ft)</td></tr>
+  <tr><td>Allowed length</td><td>${r.minl} to ${r.max} ft; max height difference ${r.maxh} ft</td></tr>
+  <tr><td>Additional charge</td><td>${r.rate} oz per ft over ${r.free} ft${r.extra?` + ${r.extra} oz (24K high-wall)`:''}</td></tr></table>
+  <div class="mxdone done" style="margin-top:8px"><label>Line length (ft)<input type="number" inputmode="decimal" min="0" step="1" value="${esc(L)}" data-ft style="width:110px"></label><div class="rpout" style="font-weight:700;padding:8px 0"></div>${saved?'':''}<button class="btn" data-rpsave>Save length</button></div>
+  <div class="src">${saved?`Saved: ${saved.ft} ft${saved.by?' by '+esc(saved.by):''}`:esc(r.estn)}</div><div class="src">Source: ${esc(r.src)}</div></div>`}
+function rpCalc(box){const p=JSON.parse(box.dataset.rp);const ft=parseFloat(box.querySelector('[data-ft]').value);const out=box.querySelector('.rpout');
+  if(!(ft>=0)){out.textContent='';return}const over=Math.max(0,ft-p.free);const oz=over*p.rate+(p.extra||0);
+  out.innerHTML=ft>p.max?`<span style="color:var(--bad)">Over the ${p.max} ft limit</span>`:oz>0?`Add ${oz.toFixed(1)} oz (${(oz/16).toFixed(2)} lb) &middot; total ${(p.fc+oz/16).toFixed(2)} lb`:`No refrigerant to add (under ${p.free} ft) &middot; total ${p.fc} lb`}
 function filtHTML(f,title){if(!f)return '';return `<div><h4 style="margin:0 0 4px">${title||'Filters'}</h4>${f.r.length?`<table class="ftab"><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([q,z,t])=>`<tr><td class="q">${q}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note" style="margin-top:6px">${esc(f.n)}</div>`:''}<div class="src" style="margin-top:4px">Source: ${esc(f.s)}</div></div>`}
 function baseDate(job,tag,a){if(isCon(job))return pISO(CONTRACTS.sites.find(x=>x.id===job)?.start);const L=a?.l||{};const b=pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job]);return b?addMo(b,MX_SHIFT):null}
 function mxItems(job,tags){const A=ACC[job];const out=[];const now=new Date();now.setHours(0,0,0,0);
@@ -416,7 +432,7 @@ function stamp(u){/* field-level timestamps: whatever changed since the last sna
   if((u.notes||'')!==u._snap.notes){u.nt=now;ch=true}
   if((u.hint||'')!==(u._snap.hint||'')){u.hnt=now;ch=true}
   if(ch){u.updatedAt=now;u.updatedBy=me}snap(u)}
-function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0]),ph:u.ph||[],hint:u.hint||'',hnt:u.hnt||0,ai:u.ai||'',ait:u.ait||0,fc:u.fc||{},ask:askFor(u)||old?.ask||null,lab:labFor(u)||old?.lab||null,...(old?.mx?{mx:old.mx}:{})}}
+function toRec(u){const [d,t]=progress(u);const old=RECS[recKey(u)];return {key:recKey(u),src:u.src,tag:u.tag,head:u.head||{},ht:u.ht||{},vals:u.vals||{},ft:u.ft||{},notes:u.notes||'',nt:u.nt||0,check:[...(u.check||[])],updatedAt:u.updatedAt||0,updatedBy:u.updatedBy||'',prog:t?[d,t]:(old?.prog||[0,0]),ph:u.ph||[],hint:u.hint||'',hnt:u.hnt||0,ai:u.ai||'',ait:u.ait||0,fc:u.fc||{},ask:askFor(u)||old?.ask||null,lab:labFor(u)||old?.lab||null,...(old?.mx?{mx:old.mx}:{}),...(old?.lsft?{lsft:old.lsft}:{})}}
 /* label, section and design value of every filled field, for the daily typed-input review */
 function labFor(u){if(!u.M)return null;const o={};for(const s of u.M.model.sections)for(const r of s.rows||[])for(const f of [r.f,r.d,r.m,...(r.cells||[])]){if(!f||!f.id||!hasVal(u.vals[f.id]))continue;o[f.id]=[s.title||'',f===r.d?(r.label||'')+' · date':f===r.f?(r.label||f.label||''):(f.label||r.label||''),r.design||'',f.tpl||'']}return o}
 /* field catalog the daily Claude reader uses to fill values from synced photos */
@@ -812,6 +828,7 @@ function mergeRec(a,b){if(!a)return b;if(!b)return a;const m=Object.assign({},a,
   if((b.ait||0)>(a.ait||0)){m.ai=b.ai;m.ait=b.ait}
   {const P={};for(const p of [...(a.ph||[]),...(b.ph||[])])if(!P[p.id]||(p.t||0)>(P[p.id].t||0))P[p.id]=p;m.ph=Object.values(P).sort((x,y)=>(x.at||0)-(y.at||0))}
   if(a.ask||b.ask)m.ask=((b.updatedAt||0)>(a.updatedAt||0)?b.ask:a.ask)||a.ask||b.ask;
+  if(a.lsft||b.lsft)m.lsft=((b.lsft?.at||0)>(a.lsft?.at||0)?b.lsft:a.lsft);
   if(a.mx||b.mx){m.mx=Object.assign({},a.mx||{});for(const [k,v] of Object.entries(b.mx||{}))if(!m.mx[k]||(v.at||0)>(m.mx[k].at||0))m.mx[k]=v}
   const newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a;m.updatedAt=newer.updatedAt||0;m.updatedBy=newer.updatedBy||'';m.prog=newer.prog||a.prog||b.prog;
   return m}

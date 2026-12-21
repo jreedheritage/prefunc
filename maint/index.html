@@ -124,17 +124,35 @@ function draw(){
   $('#list').innerHTML=html;
   $('#more').hidden=!more;$('#more').textContent='Show more'}
 const titleCase=s=>String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+
+function rpHTML(r,saved){if(!r)return '';const L=saved?.ft??r.est;
+  return `<div class="rp" data-rp='${JSON.stringify({fc:r.fc,free:r.free,rate:r.rate,extra:r.extra,max:r.max})}'><h4 style="margin:0 0 4px">Refrigerant piping</h4>
+  <table ><tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Outdoor unit</td><td><b>${esc(r.odu)}</b> (Hitachi ${esc(r.size)})</td></tr>
+  <tr><td>Line sizes</td><td><b>${esc(r.liq)} in liquid / ${esc(r.gas)} in gas</b>, copper, flare connections, insulate each line separately</td></tr>
+  <tr><td>Refrigerant</td><td>${esc(r.ref)}, factory charge <b>${r.fc} lb</b> (good for ${r.free} ft)</td></tr>
+  <tr><td>Allowed length</td><td>${r.minl} to ${r.max} ft; max height difference ${r.maxh} ft</td></tr>
+  <tr><td>Additional charge</td><td>${r.rate} oz per ft over ${r.free} ft${r.extra?` + ${r.extra} oz (24K high-wall)`:''}</td></tr></table>
+  <div class="done" style="margin-top:8px"><label>Line length (ft)<input type="number" inputmode="decimal" min="0" step="1" value="${esc(L)}" data-ft style="width:110px"></label><div class="rpout" style="font-weight:700;padding:8px 0"></div>${saved?'':''}<button class="btn" data-rpsave>Save length</button></div>
+  <div class="src">${saved?`Saved: ${saved.ft} ft${saved.by?' by '+esc(saved.by):''}`:esc(r.estn)}</div><div class="src">Source: ${esc(r.src)}</div></div>`}
+function rpCalc(box){const p=JSON.parse(box.dataset.rp);const ft=parseFloat(box.querySelector('[data-ft]').value);const out=box.querySelector('.rpout');
+  if(!(ft>=0)){out.textContent='';return}const over=Math.max(0,ft-p.free);const oz=over*p.rate+(p.extra||0);
+  out.innerHTML=ft>p.max?`<span style="color:var(--bad)">Over the ${p.max} ft limit</span>`:oz>0?`Add ${oz.toFixed(1)} oz (${(oz/16).toFixed(2)} lb) &middot; total ${(p.fc+oz/16).toFixed(2)} lb`:`No refrigerant to add (under ${p.free} ft) &middot; total ${p.fc} lb`}
 function body(e){const f=e.a.f;
   const filt=f?`<div><h4>Filters</h4>${f.r.length?`<table><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([n,z,t])=>`<tr><td class="q">${n}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note">${esc(f.n)}</div>`:''}</div>`:'';
-  return `<div class="body">${filt}${e.tasks.map(t=>`<div class="task"><h3>${esc(t.T.name)}<span class="${t.st}" style="color:${t.st==='over'?'var(--bad)':t.st==='week'?'var(--warn)':'var(--ok)'}">${t.st==='none'?'No start date':(t.st==='over'?'Overdue ':'Due ')+fUS(t.due)}</span></h3>
+  const rp=e.a.rp?rpHTML(e.a.rp,get('pf2-recs',{})[keyOf(e)]?.lsft):'';
+  return `<div class="body">${filt}${rp}${e.tasks.map(t=>`<div class="task"><h3>${esc(t.T.name)}<span class="${t.st}" style="color:${t.st==='over'?'var(--bad)':t.st==='week'?'var(--warn)':'var(--ok)'}">${t.st==='none'?'No start date':(t.st==='over'?'Overdue ':'Due ')+fUS(t.due)}</span></h3>
     <div class="meta">${every(t.T.every)} · about ${fMin(t.T.min)}${t.last?` · last done ${fUS(pISO(t.last.d))}${t.last.by?' by '+esc(t.last.by):''}`:''}</div>
     <div class="cols"><div><h4>Tools</h4><ul>${t.T.tools.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Materials</h4>${t.T.supplies.length||(t.id==='filt'&&f)?`<ul>${t.id==='filt'&&f&&f.r.length?f.r.map(([n,z])=>`<li>${n} × ${esc(z)} filter${n>1?'s':''}</li>`).join(''):''}${t.T.supplies.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="ds">None</p>'}</div></div>
     <h4>How to do it</h4><ol>${t.T.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
     ${t.last?.n?`<div class="note">Last note: ${esc(t.last.n)}</div>`:''}
     <div class="done" data-t="${t.id}"><label>Date done<input type="date" value="${iso(new Date())}" data-d></label><label>By<input type="text" value="${esc(tech)}" size="10" data-by></label><label style="flex:1;min-width:160px">Note<input type="text" placeholder="Optional" data-n></label><button class="btn" data-done>Mark done</button></div></div>`).join('')}
     <details><summary class="ds">Accessories (from the submittal)</summary><ul>${e.a.i.map(([n,x])=>`<li>${n?esc(n)+' × ':''}${esc(x)}</li>`).join('')}</ul><p class="src">${esc(e.a.s)}</p></details></div>`}
-$('#list').addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches('details.eq')||!d.open||d.querySelector('.body'))return;const e=EQ.find(x=>keyOf(x)===d.dataset.k);d.insertAdjacentHTML('beforeend',body(e))},true);
-$('#list').addEventListener('click',ev=>{if(!ev.target.matches('[data-done]'))return;const box=ev.target.closest('.done');const d=box.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);const id=box.dataset.t;
+$('#list').addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches('details.eq')||!d.open||d.querySelector('.body'))return;const e=EQ.find(x=>keyOf(x)===d.dataset.k);d.insertAdjacentHTML('beforeend',body(e));d.querySelectorAll('.rp').forEach(rpCalc)},true);
+$('#list').addEventListener('input',ev=>{const b=ev.target.closest('.rp');if(b)rpCalc(b)});
+$('#list').addEventListener('click',ev=>{if(ev.target.matches('[data-rpsave]')){const b=ev.target.closest('.rp');const d=b.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);const ft=parseFloat(b.querySelector('[data-ft]').value);if(!(ft>0)){toast('Enter the line length in feet.');return}
+  const R=get('pf2-recs',{});const k=keyOf(e);const r=R[k]||{key:k,src:{kind:'job',job:e.site,tag:e.tag},tag:e.tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};r.lsft={ft,by:tech,at:Date.now()};r.updatedAt=Math.max(r.updatedAt||0,r.lsft.at);R[k]=r;set('pf2-recs',R);toast(e.tag+': line length saved.');d.querySelector('.body').remove();d.insertAdjacentHTML('beforeend',body(e));d.querySelectorAll('.rp').forEach(rpCalc);return}
+  if(!ev.target.matches('[data-done]'))return;const box=ev.target.closest('.done');const d=box.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);const id=box.dataset.t;
   const dt=box.querySelector('[data-d]').value;if(!pISO(dt)){toast('Pick the date it was done.');return}
   const v={d:dt,by:box.querySelector('[data-by]').value.trim(),n:box.querySelector('[data-n]').value.trim(),at:Date.now()};
   const R=get('pf2-recs',{});const k=keyOf(e);const r=R[k]||{key:k,src:{kind:'job',job:e.site,tag:e.tag},tag:e.tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};
