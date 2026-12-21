@@ -43,6 +43,10 @@ h2{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spaci
 .who h2{margin:0;text-align:left}
 .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px}
 .small{color:var(--mute);font-size:13px;text-align:center;margin-top:22px}
+@keyframes flashR{0%,100%{background:var(--card)}50%{background:#b91c1c;color:#fff}}@keyframes flashY{0%,100%{background:var(--card)}50%{background:#eab308;color:#141414}}
+.tile.over{animation:flashR 1.2s infinite;border-left-color:#b91c1c}.tile.week{animation:flashY 1.2s infinite;border-left-color:#eab308}
+.tile.over b,.tile.week b,.tile.over span,.tile.week span{color:inherit}
+@media (prefers-reduced-motion:reduce){.tile.over{animation:none;background:#b91c1c;color:#fff}.tile.week{animation:none;background:#eab308;color:#141414}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,7 +66,7 @@ h2{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spaci
     <div class="who"><h2 id="hi"></h2><button class="lnk" id="swap">Not you? Switch</button></div>
     <div class="tiles">
       <a class="tile" href="../ticket/"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg></span><span><b>Service tickets</b><span>Daily service ticket, time, materials, customers</span></span><span class="go" aria-hidden="true">›</span></a>
-      <a class="tile" href="../?mx="><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span><b>Maintenance</b><span id="mxSub">What's due on jobs and service contracts</span></span><span class="go" aria-hidden="true">›</span></a>
+      <a class="tile" id="mxTile" href="../?mx="><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span><b>Maintenance</b><span id="mxSub">What's due on jobs and service contracts</span></span><span class="go" aria-hidden="true">›</span></a>
       <a class="tile" href="../"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span><b>Commissioning (CX)</b><span>Pre-functional checklists, accessories, filters</span></span><span class="go" aria-hidden="true">›</span></a>
       <a class="tile" id="track" href="#" target="_blank" rel="noopener" hidden><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span><span><b>Tracking log</b><span>Tickets, hours and materials (managers)</span></span><span class="go" aria-hidden="true">›</span></a>
     </div>
@@ -84,6 +88,24 @@ $('#techs').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const 
   const t=get('st-pref',{taxRate:'',taxOn:'mat',tech:''});t.tech=n;set('st-pref',t);show()};
 $('#swap').onclick=()=>{set('hub-tech','');show()};
 show();
+/* maintenance status across jobs and service contracts: red = overdue, yellow = due within 7 days */
+const pISO=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(x||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const addMo=(d,n)=>{const x=new Date(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+async function mxStatus(){try{
+  const [lib,a725,anova,con]=await Promise.all([J('../maint.json'),J('../job725/acc.json'),J('../nova/acc.json'),J('../contracts.json')]);
+  const RECS=get('pf2-recs',{}),MXS=get('pf-mxstart',{});const now=new Date();now.setHours(0,0,0,0);let over=0,week=0;
+  const run=(job,acc,base)=>{for(const [tag,a] of Object.entries(acc)){const rec=RECS[(job==='725'?'job/':job+'/')+tag];
+    for(const id of a.m){const T=lib.tasks[id];if(!T)continue;const ld=pISO(rec?.mx?.[id]?.d);const b=ld||base(a);if(!b)continue;
+      const days=Math.round((addMo(b,T.every)-now)/864e5);if(days<0)over++;else if(days<=7)week++}}};
+  const sh=b=>b?addMo(b,3):null;
+  run('725',a725,a=>sh(pISO(a.l?.deliv)||pISO(a.l?.onsite)||pISO(MXS['725'])));
+  run('nova',anova,a=>sh(pISO(MXS.nova)));
+  for(const st of con.sites){const acc={};for(const e of st.equip)acc[e.tag]={m:e.m};run(st.id,acc,()=>pISO(st.start))}
+  const t=$('#mxTile');t.classList.toggle('over',over>0);t.classList.toggle('week',!over&&week>0);
+  $('#mxSub').textContent=over?`${over} overdue${week?` · ${week} due this week`:''}`:week?`${week} due this week`:'Nothing overdue or due this week'}
+ catch(e){}}
+mxStatus();document.addEventListener('visibilitychange',()=>{if(!document.hidden)mxStatus()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 </script>
 </body>

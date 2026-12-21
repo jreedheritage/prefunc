@@ -181,6 +181,9 @@ header.top .modes{background:#0007;border-color:#fff4}header.top .modes button{c
 @media(prefers-reduced-motion:reduce){.hero i{animation:none}}
 
 .home{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:2;color:var(--gold);font-weight:600;text-decoration:none;font-size:15px;padding:6px 8px}
+@keyframes flashR{0%,100%{background:var(--tag)}50%{background:#b91c1c}}@keyframes flashY{0%,100%{background:var(--tag)}50%{background:#ca8a04}}
+.btn.big.mxover{animation:flashR 1.2s infinite}.btn.big.mxweek{animation:flashY 1.2s infinite}.btn.big.mxover small,.btn.big.mxweek small{color:#fff}
+@media (prefers-reduced-motion:reduce){.btn.big.mxover{animation:none;background:#b91c1c}.btn.big.mxweek{animation:none;background:#ca8a04}}
 .utop{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--gold) 10%,transparent)}.utop .btn{background:var(--tag);color:#fff;border-color:var(--gold)}
 .ftab{width:100%;border-collapse:collapse;font-size:15px}.ftab th,.ftab td{padding:6px;border-bottom:1px solid var(--line);text-align:left}.ftab th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.ftab td.q{text-align:center;font-weight:700;color:var(--gold);width:48px}
 .mxrow{display:flex;gap:10px;justify-content:center;max-width:560px;margin:-10px auto 22px}.mxrow .btn.big{min-height:64px;font-size:20px}
@@ -393,7 +396,7 @@ $('#mxBtn').onclick=()=>showMx(proj.jobId);
 {const hubTech=store.get('hub-tech','');if(hubTech&&proj.by!==hubTech){proj.by=hubTech;saveProj();$('#pBy').value=hubTech}}
 async function mxInfo(){const el=$('#mxInfo');if(!el||!JOB)return;try{await loadAcc(proj.jobId)}catch(e){return}
   const all=mxItems(proj.jobId,siteTags(proj.jobId));const o=all.filter(x=>x.st==='over').length,s=all.filter(x=>x.st==='soon').length;
-  const nn=all.filter(x=>x.st==='none').length;el.textContent=o||s?`${o} overdue · ${s} due in the next 30 days`:nn===all.length&&nn?'Set a start date to build the schedule':'Nothing due in the next 30 days'}
+  const nn=all.filter(x=>x.st==='none').length;const wk=all.filter(x=>x.days!=null&&x.days>=0&&x.days<=7).length;const b=$('#mxBtn');b.classList.toggle('mxover',o>0);b.classList.toggle('mxweek',!o&&wk>0);el.textContent=o||s?`${o} overdue · ${s} due in the next 30 days`:nn===all.length&&nn?'Set a start date to build the schedule':'Nothing due in the next 30 days'}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4200)}
 function banner(m){const b=$('#banner');b.innerHTML='';if(!m)return;const d=document.createElement('div');d.className='banner';d.textContent=m;b.appendChild(d)}
