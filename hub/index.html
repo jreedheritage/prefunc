@@ -68,7 +68,7 @@ h2{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spaci
       <a class="tile" href="../ticket/"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg></span><span><b>Service tickets</b><span>Daily service ticket, time, materials, customers</span></span><span class="go" aria-hidden="true">›</span></a>
       <a class="tile" id="mxTile" href="../maint/"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span><b>Maintenance</b><span id="mxSub">What's due on jobs and service contracts</span></span><span class="go" aria-hidden="true">›</span></a>
       <a class="tile" href="../"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span><b>Commissioning (CX)</b><span>Pre-functional checklists, accessories, filters</span></span><span class="go" aria-hidden="true">›</span></a>
-      <a class="tile" id="track" href="#" target="_blank" rel="noopener" hidden><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span><span><b>Tracking log</b><span>Tickets, hours and materials (managers)</span></span><span class="go" aria-hidden="true">›</span></a>
+      <a class="tile" id="track" href="https://docs.google.com/spreadsheets/d/1RUELwaeIrI6sttrVQUfpNeQ4y_7q3cCogKzxrskch7k/edit" target="_blank" rel="noopener"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span><span><b>Tracking log</b><span>Tickets, hours and materials (opens Google Sheets; access is limited to the office list)</span></span><span class="go" aria-hidden="true">›</span></a>
     </div>
     <p class="small">Add this page to the home screen (Share › Add to Home Screen) and open everything from here, so the apps share one set of saved data.</p>
   </section>
@@ -81,7 +81,7 @@ const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#techs').innerHTML=TECHS.map(n=>`<button class="tech" data-n="${esc(n)}"><span class="ini">${esc(n[0])}</span>${esc(n)}</button>`).join('');
 function show(){const n=get('hub-tech','');$('#pick').hidden=!!n;$('#dash').hidden=!n;$('#sub').textContent=n?'Signed in as '+n:"Who's working today?";
-  if(n){$('#hi').textContent='Hi '+n;const sh=get('st-shared',null);if(sh&&sh.sheet){const t=$('#track');t.href=sh.sheet;t.hidden=false}}}
+  if(n){$('#hi').textContent='Hi '+n;const sh=get('st-shared',null);if(sh&&/^https:\/\/docs\.google\.com\//.test(sh.sheet||''))$('#track').href=sh.sheet;}}
 $('#techs').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=b.dataset.n;set('hub-tech',n);
   /* carry the name into the CX app and the service ticket app */
   const p=get('pf-project',{});p.by=n;set('pf-project',p);
