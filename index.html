@@ -891,6 +891,7 @@ async function syncNow(){
       for(const x of phOut)SY.up[x[1]]=1;
       sent=out.length;phSent=phOut.length;saveSY();break}
     SY.last=Date.now();saveSY();
+    cxPush();
     toast(pulled||sent||phSent?`Synced: ${pulled} unit${pulled===1?'':'s'} updated from the team, ${sent} sent${phSent?`, ${phSent} photo${phSent===1?'':'s'} uploaded`:''}`:'Synced. Everything is up to date.');
     if(pType.value)pType.dispatchEvent(new Event('change'));
   }catch(e){
@@ -898,6 +899,24 @@ async function syncNow(){
   }finally{syncing=false;btn.classList.remove('busy');$('#syncLbl').textContent='Sync with team';syncUI()}
 }
 $('#syncBtn').onclick=syncNow;
+/* ---------- CX status to the office tracking Sheet (uses the service ticket app's send link) ---------- */
+async function cxPush(){let url='';try{url=JSON.parse(localStorage.getItem('st-mail')||'""')}catch(e){}
+  if(!/^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(url||''))return;
+  const rows=[];
+  for(const j of JOBS){let A;try{A=await loadAcc(j.id)}catch(e){continue}
+    for(const t of JD[j.id].data.tags){const rec=RECS[keyFor(j.id,t.tag)]||null,a=A[t.tag]||{},p=rec?.prog||[0,0];
+      const acc=Object.values(rec?.acc||{});let nx=null,last=null;
+      try{nx=mxItems(j.id,[t.tag]).find(x=>x.due)}catch(e){}
+      for(const [id,v] of Object.entries(rec?.mx||{}))if(v&&(!last||(v.d||'')>(last.v.d||'')))last={id,v};
+      rows.push({key:keyFor(j.id,t.tag),u:rec?.updatedAt||0,job:j.short,tag:t.tag,desc:titleCase(t.desc||''),loc:t.loc||'',form:t.tplName||'',
+        status:!rec||!p[0]?'Not started':p[1]&&p[0]>=p[1]?'Complete':'In progress',done:p[1]?p[0]+' of '+p[1]:'',pct:p[1]?Math.round(p[0]/p[1]*100)/100:'',
+        upd:rec?.updatedAt?iso(new Date(rec.updatedAt)):'',by:rec?.updatedBy||'',photos:(rec?.ph||[]).filter(x=>!x.x).length,
+        acc:(a.i||[]).length,rec:acc.filter(x=>x.r?.v).length,inst:acc.filter(x=>x.i?.v).length,
+        nextTask:nx?nx.T.name:'',nextDue:nx?iso(nx.due):'',last:last?[MXLIB?.tasks[last.id]?.name||last.id,fUS(pISO(last.v.d)),last.v.by].filter(Boolean).join(' · '):'',
+        ft:rec?.lsft?.ft??'',notes:(rec?.notes||'').slice(0,1000)})}}
+  try{const r=await fetch(url,{method:'POST',body:JSON.stringify({op:'cx',rows})});const j=await r.json();if(j.ok)store.set('pf-cxlog',Date.now())}catch(e){}}
+window.cxPush=cxPush;
+
 $('#syncSet').onclick=()=>{const p=$('#syncPanel');p.hidden=!p.hidden;$('#sRepo').value=SY.repo;$('#sTok').value=SY.token?'••••••••':''};
 $('#sCancel').onclick=()=>{$('#syncPanel').hidden=true};
 $('#sForget').onclick=()=>{SY.token='';SY.repo='';SY.seen={};SY.hash={};SY.up={};SY.branch='';saveSY();$('#syncPanel').hidden=true;syncUI();toast('Sync settings removed from this iPad.')};
