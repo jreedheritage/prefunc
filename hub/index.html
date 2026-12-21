@@ -40,7 +40,7 @@ h2{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spaci
 .tile span{color:var(--mute);font-size:15px}
 .tile .go{font-size:28px;color:var(--gold)}
 .who{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
-.who h2{margin:0;text-align:left}
+.who h2{margin:0;text-align:left}.clock{color:var(--mute);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .lnk{border:0;background:none;color:var(--mute);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:8px}
 .small{color:var(--mute);font-size:13px;text-align:center;margin-top:22px}
 @keyframes flashR{0%,100%{background:var(--card)}50%{background:#b91c1c;color:#fff}}@keyframes flashY{0%,100%{background:var(--card)}50%{background:#eab308;color:#141414}}
@@ -63,7 +63,7 @@ h2{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spaci
     <div class="grid" id="techs"></div>
   </section>
   <section id="dash" hidden>
-    <div class="who"><h2 id="hi"></h2><button class="lnk" id="swap">Not you? Switch</button></div>
+    <div class="who"><div><h2 id="hi"></h2><div class="clock" id="clock"></div></div><button class="lnk" id="swap">Not you? Switch</button></div>
     <div class="tiles">
       <a class="tile" href="../ticket/"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg></span><span><b>Service tickets</b><span>Daily service ticket, time, materials, customers</span></span><span class="go" aria-hidden="true">›</span></a>
       <a class="tile" id="mxTile" href="../maint/"><span class="ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><span><b>Maintenance</b><span id="mxSub">What's due on jobs and service contracts</span></span><span class="go" aria-hidden="true">›</span></a>
@@ -88,6 +88,8 @@ $('#techs').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const 
   const t=get('st-pref',{taxRate:'',taxOn:'mat',tech:''});t.tech=n;set('st-pref',t);show()};
 $('#swap').onclick=()=>{set('hub-tech','');show()};
 show();
+function tick(){const d=new Date();const c=$('#clock');if(c)c.textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+tick();setInterval(tick,15000);
 /* maintenance status across jobs and service contracts: red = overdue, yellow = due within 7 days */
 const pISO=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(x||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
 const addMo=(d,n)=>{const x=new Date(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
