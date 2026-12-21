@@ -171,6 +171,8 @@ details.how p{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border-ra
 .tag::before,.tag::after{background:color-mix(in srgb,var(--gold) 55%,#000)}
 .btn.big{border-bottom:4px solid var(--gold)}.btn.big small{color:var(--gold);opacity:1}
 details.sec{border-top-color:var(--gold)}
+details.sec.full:not([open])>summary{opacity:.75}
+details.sec.full:not([open])>summary .btn{display:none}
 header.top{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;padding:clamp(18px,3vw,32px);margin-bottom:6px;background:#0d0d0d;color:#fff;border-bottom:4px solid var(--gold)}
 header.top p{color:#e6e1d6}header.top h1{text-shadow:0 2px 12px #000}
 .logo{display:inline-block;background:#fff;border-radius:10px;padding:10px 16px;margin-bottom:14px;box-shadow:0 6px 20px #0007}.logo img{display:block;width:min(240px,60vw);height:auto}
@@ -701,13 +703,16 @@ function rowHTML(u,s,r){
   if(r.kind==='tpl'){return `<div class="row"><div class="lb">${esc(r.f.label)}${how(howTo(r.f,s))}</div><div class="vals">${inputs(u,r.f)}</div></div>`}
   return ''}
 function secCount(u,s){let d=0,t=0;for(const r of s.rows)for(const f of [r.f,...(r.cells||[])])if(f&&f.id){t++;if(isFilled(u,f))d++}return[d,t]}
+/* finished sections start minimized so what's left stands out; a tap opens one and it stays open */
+const secOpen=(u,id,full)=>!u.closed?.has(id)&&(!full||!!u.opened?.has(id));
 function secHTML(u,s){
   if(s.kind==='notes'){const old=s.lines.filter(l=>l.text).map(l=>l.text);const free=s.lines.filter(l=>!l.text).length;
     return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(titleCase(s.title))}</h3><span class="cnt">${free} lines</span></summary>${how(NOTES_HELP)}${old.length?`<div class="oldnotes">${old.map(esc).join('<br>')}</div>`:''}<textarea data-notes="1" aria-label="Notes" placeholder="One line per note">${esc(u.notes)}</textarea></details>`}
   const [d,t]=secCount(u,s);const ph=u.photos.map((p,i)=>[p,i]).filter(([p])=>p.sec===s.id);const busy=u.secBusy[s.id];
   const tools=s.kind==='check'?`<button type="button" class="btn ghost xs" data-bulk="YES" data-s="${s.id}">All YES</button><button type="button" class="btn ghost xs" data-bulk="NA" data-s="${s.id}">All NA</button>`:'';
   const cam=s.plate?`<button type="button" class="btn cam ${s.motor?'':'ghost '}xs" data-secphoto="${s.id}">${s.motor?'Motor photo':'Plate photo'}</button>`:'';
-  return `<details class="sec" data-sec="${s.id}" ${u.closed?.has(s.id)?'':'open'}><summary><h3>${esc(s.title)}</h3><span class="cnt${d===t?' done':''}">${d}/${t}</span>${tools}${cam}
+  const full=t>0&&d>=t;
+  return `<details class="sec${full?' full':''}" data-sec="${s.id}" ${secOpen(u,s.id,full)?'open':''}><summary><h3>${esc(s.title)}</h3><span class="cnt${d===t?' done':''}">${full?'&#10003; ':''}${d}/${t}</span>${tools}${cam}
     ${ph.length||busy?`<div class="secph">${ph.map(([p,i])=>`<div class="thumb" role="button" tabindex="0" data-view="${i}">${p.url?`<img src="${esc(p.url)}" alt="Photo for ${esc(s.title)}">`:'<span class="wait">Syncs on next tap</span>'}<button class="x" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join('')}${busy?'<span class="status busy"><span class="spin"></span>Reading…</span>':''}</div>`:''}</summary>
     ${s.rows.map(r=>rowHTML(u,s,r)).join('')}</details>`}
 function renderUnit(u){
@@ -756,7 +761,7 @@ $('#units').addEventListener('input',e=>{const t=e.target,u=U(t);if(!u)return;
     else if(k==='hint')u.hint=t.value;else u.head[k]=t.value;save();return}
   if(t.dataset.f){const f=t.dataset.f,i=+t.dataset.i;const a=u.vals[f]||(u.vals[f]=[]);a[i]=t.value;u.by.add(f);t.classList.toggle('has',!!t.value);
     if(u.check.delete(f)){t.closest('.row')?.querySelectorAll('.chk').forEach(x=>x.classList.remove('chk'));t.closest('.row')?.querySelector('em')?.remove()}
-    const sec=t.closest('details.sec');if(sec){const s=u.M.model.sections.find(x=>x.id===sec.dataset.sec);if(s){const [d,tt]=secCount(u,s);const c=sec.querySelector('.cnt');if(c){c.textContent=d+'/'+tt;c.classList.toggle('done',d===tt)}}}
+    const sec=t.closest('details.sec');if(sec){const s=u.M.model.sections.find(x=>x.id===sec.dataset.sec);if(s){const [d,tt]=secCount(u,s);const c=sec.querySelector('.cnt');if(c){c.textContent=(tt&&d>=tt?'\u2713 ':'')+d+'/'+tt;c.classList.toggle('done',d===tt)}}}
     refreshHead(u);save()}});
 $('#units').addEventListener('change',e=>{const t=e.target,u=U(t);if(!u)return;
   if(t.dataset.f&&t.tagName==='SELECT'){u.vals[t.dataset.f]=[t.value];u.by.add(t.dataset.f);t.classList.toggle('has',!!t.value);refreshHead(u);save();return}
@@ -764,7 +769,7 @@ $('#units').addEventListener('change',e=>{const t=e.target,u=U(t);if(!u)return;
     u.src={kind:'job',job:proj.jobId,tag:hit.tag};u.tag=hit.tag;u.err='';u.status='manual';loadUnit(u).then(()=>{if(u.transcript&&!aiOff)mapUnit(u)});return}
   if(t.dataset.act==='form'){u.src=t.value?{kind:'lib',id:t.value}:null;u.vals={};u.by=new Set();u.check=new Set();u.why='';u.head={};if(u.status==='pickform'||u.status==='error')u.status='manual';
     loadUnit(u).then(()=>{if(u.src&&u.transcript&&!aiOff)mapUnit(u)})}});
-$('#units').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sec'))return;const u=U(d);if(!u)return;u.closed=u.closed||new Set();d.open?u.closed.delete(d.dataset.sec):u.closed.add(d.dataset.sec)},true);
+$('#units').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sec'))return;const u=U(d);if(!u)return;u.closed=u.closed||new Set();u.opened=u.opened||new Set();const k=d.dataset.sec;if(d.open){u.closed.delete(k);u.opened.add(k)}else{u.closed.add(k);u.opened.delete(k)}},true);
 $('#units').addEventListener('click',async e=>{const t=e.target.closest('button,[data-view]');if(!t)return;const u=U(t);if(!u)return;
   if(t.closest('summary')&&t.tagName==='BUTTON')e.preventDefault();
   if(t.dataset.rm!==undefined){e.stopPropagation();e.preventDefault();const p=u.photos.splice(+t.dataset.rm,1)[0];if(p){if(p.url)URL.revokeObjectURL(p.url);const m=p.id&&(u.ph||[]).find(x=>x.id===p.id);if(m){m.x=m.t=Date.now();u.updatedAt=m.t;u.updatedBy=proj.by||''}}renderUnit(u);save();return}
