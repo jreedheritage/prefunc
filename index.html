@@ -180,6 +180,8 @@ header.top p{color:#e6e1d6}header.top h1{text-shadow:0 2px 12px #000}
 header.top .modes{background:#0007;border-color:#fff4}header.top .modes button{color:#e6e1d6}header.top .modes button[aria-pressed=true]{background:var(--gold);color:#141414}
 @media(prefers-reduced-motion:reduce){.hero i{animation:none}}
 
+.utop{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--gold) 10%,transparent)}.utop .btn{background:var(--tag);color:#fff;border-color:var(--gold)}
+.ftab{width:100%;border-collapse:collapse;font-size:15px}.ftab th,.ftab td{padding:6px;border-bottom:1px solid var(--line);text-align:left}.ftab th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.ftab td.q{text-align:center;font-weight:700;color:var(--gold);width:48px}
 .mxrow{display:flex;gap:10px;justify-content:center;max-width:560px;margin:-10px auto 22px}.mxrow .btn.big{min-height:64px;font-size:20px}
 .sheet{position:fixed;inset:0;z-index:60;background:#0008;display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto}
 .sheet[hidden]{display:none}.sheetIn{background:var(--card);color:var(--ink);border-radius:14px;max-width:760px;width:100%;box-shadow:0 10px 40px #0006;border-top:5px solid var(--gold)}
@@ -313,25 +315,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 async function showAcc(job,tag){let A;try{A=await loadAcc(job)}catch(e){toast('The accessories list didn\'t load. Check the connection and try again.');return}
   const a=A[tag];const it=JD[job]?.map[tag];const L=a?.l||{};
   const log=Object.keys(L).length?`<div class="kv">${[['Vendor',L.vendor],['Submittal #',L.sub],['Status',L.status],['Required onsite',fUS(pISO(L.onsite))],['Released',fUS(pISO(L.rel))],['Delivered',fUS(pISO(L.deliv))||L.deliv]].filter(x=>x[1]).map(([k,v])=>`<b>${k}</b><span>${esc(v)}</span>`).join('')}</div>`:'';
-  openSheet(tag+' accessories',`<div><b>${esc(titleCase(it?.desc||''))}</b>${it?.loc?' · '+esc(it.loc):''}</div>
+  openSheet(tag+' accessories and filters',`<div><b>${esc(titleCase(it?.desc||''))}</b>${it?.loc?' · '+esc(it.loc):''}</div>
+   ${filtHTML(a?.f,'Filters')}${a?.f?'<h4 style="margin:6px 0 0">Accessories</h4>':''}
    ${a&&a.i.length?`<table class="acc">${a.i.map(([q,t])=>`<tr><td>${esc(q||'•')}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'<p>No accessories listed for this tag in the approved submittals.</p>'}
    ${a?.n?`<div class="note">${esc(a.n)}</div>`:''}
    <div class="src">Source: ${esc(a?.s||'not found')}</div>${log?'<h4 style="margin:6px 0 0">Equipment log</h4>'+log:''}
    <div class="acts"><button class="btn ghost" data-mxunit="${esc(tag)}">Maintenance for ${esc(tag)}</button></div>`);
   $('#shB').querySelector('[data-mxunit]').onclick=()=>showMxUnit(job,tag)}
 const MX_SHIFT=3;/* months added to every maintenance start date */
+function filtHTML(f,title){if(!f)return '';return `<div><h4 style="margin:0 0 4px">${title||'Filters'}</h4>${f.r.length?`<table class="ftab"><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([q,z,t])=>`<tr><td class="q">${q}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note" style="margin-top:6px">${esc(f.n)}</div>`:''}<div class="src" style="margin-top:4px">Source: ${esc(f.s)}</div></div>`}
 function baseDate(job,tag,a){const L=a?.l||{};const b=pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job]);return b?addMo(b,MX_SHIFT):null}
 function mxItems(job,tags){const A=ACC[job];const out=[];const now=new Date();now.setHours(0,0,0,0);
   for(const tag of tags){const a=A[tag];if(!a)continue;const rec=RECS[keyFor(job,tag)];
     for(const id of a.m){const T=MXLIB.tasks[id];if(!T)continue;const last=rec?.mx?.[id];const ld=last?pISO(last.d):null;const b=ld||baseDate(job,tag,a);
       const due=b?addMo(b,T.every):null;const days=due?Math.round((due-now)/864e5):null;
-      out.push({job,tag,id,T,last,due,days,st:due==null?'none':days<0?'over':days<=30?'soon':'ok'})}}
+      out.push({job,tag,id,T,f:id==='filt'?a.f:null,last,due,days,st:due==null?'none':days<0?'over':days<=30?'soon':'ok'})}}
   return out.sort((x,y)=>(x.due?x.due:Infinity)-(y.due?y.due:Infinity)||x.tag.localeCompare(y.tag,undefined,{numeric:true}))}
 function mxRow(x){const T=x.T;const lbl=x.st==='none'?'No start date':x.st==='over'?`Overdue ${fUS(x.due)}`:`Due ${fUS(x.due)}`;
   return `<details class="mxi" data-k="${esc(x.tag)}|${x.id}"><summary><span class="t1">${esc(x.tag)} · ${esc(T.name)}</span><span class="due ${x.st}">${lbl}</span>
    <span class="t2">Every ${T.every===1?'month':T.every===12?'year':T.every===24?'2 years':T.every+' months'} · about ${fMin(T.min)}${x.last?` · last done ${fUS(pISO(x.last.d))}${x.last.by?' by '+esc(x.last.by):''}`:''}</span></summary>
    <div class="mxd"><h4>How to do it</h4><ol>${T.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
    <h4>Tools</h4><ul>${T.tools.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+   ${x.f?filtHTML(x.f,'Filters for '+esc(x.tag)):''}
    ${T.supplies.length?`<h4>Supplies</h4><ul>${T.supplies.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
    <h4>Estimated time</h4><div>${fMin(T.min)}</div>
    ${x.last?.n?`<div class="note">Last note: ${esc(x.last.n)}</div>`:''}
@@ -663,7 +668,7 @@ function renderUnit(u){
     :u.status==='pickform'&&proj.mode==='job'?`<input type="text" list="tagList" data-picktag="1" placeholder="Type the tag" aria-label="Tag" value="">`
     :`<select data-act="form" aria-label="Checklist form">${libOptions(u.src?.id)}</select><small>${M?esc(LIBID[u.src.id]?.file||''):''}${u.why?` · ${u.conf?esc(u.conf)+' match: ':''}${esc(u.why)}`:''}</small>`;
   const tagBox=job?`<div class="tag">${esc(u.tag)}</div>`:`<div class="tag"><input type="text" data-h="tag" value="${esc(u.tag)}" placeholder="TAG" aria-label="Tag / system ID"></div>`;
-  const head=`<div class="uhead">${tagBox}<div class="who">${who}</div><div class="right"><div class="status ${sc}" aria-live="polite">${st}</div><button class="btn ghost xs" data-act="fold" aria-expanded="${!u.shut}">${u.shut?'Open':'Fold'}</button></div></div>`;
+  const head=`<div class="uhead">${tagBox}<div class="who">${who}</div><div class="right"><div class="status ${sc}" aria-live="polite">${st}</div><button class="btn ghost xs" data-act="fold" aria-expanded="${!u.shut}">${u.shut?'Open':'Fold'}</button></div></div>${u.src?.kind==='job'?'<div class="utop"><button class="btn sm" data-act="acc">Accessories &amp; filters</button><button class="btn sm" data-act="mx">Maintenance</button></div>':''}`;
   if(u.shut){el.innerHTML=head;updateDock();return}
   const flags=(it?.flags||[]).map(f=>`<div class="flag"><b>Check at the walk:</b> ${esc(f.action||f.issue)}</div>`).join('');
   const meta=M?M.header.filter(h=>['location','control','fixture'].includes(h.key)).map(h=>`<label class="f">${esc(titleCase(h.label))}<input type="text" data-h="${h.key}" value="${esc(u.head[h.key]??h.text)}"></label>`).join(''):'';
@@ -682,7 +687,6 @@ function renderUnit(u){
   <div class="ufoot">
     <button class="btn" data-act="dl" ${M&&!busy?'':'disabled'}>Download .docx</button>
     <button class="btn ghost ai" data-act="reread" ${gp.length&&!busy&&!aiOff?'':'disabled'}>Re-read photos</button>
-    ${u.src?.kind==='job'?'<button class="btn ghost" data-act="acc">Accessories</button><button class="btn ghost" data-act="mx">Maintenance</button>':''}
     <span class="sp"></span><button class="btn ghost" data-act="remove">${u.src?.kind==='job'?'Close':'Remove'}</button>
   </div>`;
   updateDock()}
