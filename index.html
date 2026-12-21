@@ -180,6 +180,7 @@ header.top p{color:#e6e1d6}header.top h1{text-shadow:0 2px 12px #000}
 header.top .modes{background:#0007;border-color:#fff4}header.top .modes button{color:#e6e1d6}header.top .modes button[aria-pressed=true]{background:var(--gold);color:#141414}
 @media(prefers-reduced-motion:reduce){.hero i{animation:none}}
 
+.home{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top));z-index:2;color:var(--gold);font-weight:600;text-decoration:none;font-size:15px;padding:6px 8px}
 .utop{display:flex;gap:8px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--gold) 10%,transparent)}.utop .btn{background:var(--tag);color:#fff;border-color:var(--gold)}
 .ftab{width:100%;border-collapse:collapse;font-size:15px}.ftab th,.ftab td{padding:6px;border-bottom:1px solid var(--line);text-align:left}.ftab th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.ftab td.q{text-align:center;font-weight:700;color:var(--gold);width:48px}
 .mxrow{display:flex;gap:10px;justify-content:center;max-width:560px;margin:-10px auto 22px}.mxrow .btn.big{min-height:64px;font-size:20px}
@@ -204,6 +205,7 @@ header.top .modes{background:#0007;border-color:#fff4}header.top .modes button{c
 <div class="wrap">
 <header class="top">
   <div class="hero" aria-hidden="true"><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/readytogo2.jpg)"></i><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/welderhomeblack.jpg)"></i><i style="background-image:url(https://www.heritagemechanical-llc.com/wp-content/uploads/2016/02/welderhome.jpg)"></i></div>
+  <a class="home" href="hub/">‹ All apps</a>
   <div class="logo"><img src="logo.png" alt="Heritage Mechanical" width="402" height="68"></div>
   <h1>Nameplate to pre-func</h1>
   <p id="lede">Open a unit's binder sheet, photograph its plates, and finish the whole checklist here: nameplate values, yes/no/NA items, readings, notes and sign-off. Download the completed Word form when you're done.</p>
@@ -301,7 +303,15 @@ async function loadJob(id){const d=jobDef(id);try{if(!JD[d.id]){const data=await
 
 /* ---------- accessories and maintenance (from the approved submittals) ---------- */
 const ACC={};let MXLIB=null;
-async function loadAcc(job){const d=jobDef(job);if(!ACC[d.id])ACC[d.id]=await getJson(d.dir+'/acc.json');if(!MXLIB)MXLIB=await getJson('maint.json');return ACC[d.id]}
+let CONTRACTS=null;const isCon=id=>!JOBS.some(j=>j.id===id);
+async function loadAcc(job){if(!MXLIB)MXLIB=await getJson('maint.json');
+  if(isCon(job)){if(!CONTRACTS)CONTRACTS=await getJson('contracts.json');const st=CONTRACTS.sites.find(x=>x.id===job);if(!st)throw new Error('site');
+    if(!ACC[job]){const A={};for(const e of st.equip)A[e.tag]={s:st.src,i:[['1',[e.desc,e.make,e.model].filter(Boolean).join(' · ')]],n:'',m:e.m};ACC[job]=A;JD[job]={map:Object.fromEntries(st.equip.map(e=>[e.tag,{tag:e.tag,desc:e.desc,loc:st.name}])),data:{tags:st.equip}}}
+    return ACC[job]}
+  const d=jobDef(job);if(!JD[d.id]){const data=await getJson(d.dir+'/index.json');const map={};for(const t of data.tags)map[t.tag]=t;JD[d.id]={data,map}}
+  if(!ACC[d.id])ACC[d.id]=await getJson(d.dir+'/acc.json');return ACC[d.id]}
+const siteTags=id=>JD[id].data.tags.map(t=>t.tag);
+const siteName=id=>isCon(id)?(CONTRACTS?.sites.find(x=>x.id===id)?.short||id):jobDef(id).short;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pISO=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
 const fUS=d=>d?(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2):'';
@@ -324,7 +334,7 @@ async function showAcc(job,tag){let A;try{A=await loadAcc(job)}catch(e){toast('T
   $('#shB').querySelector('[data-mxunit]').onclick=()=>showMxUnit(job,tag)}
 const MX_SHIFT=3;/* months added to every maintenance start date */
 function filtHTML(f,title){if(!f)return '';return `<div><h4 style="margin:0 0 4px">${title||'Filters'}</h4>${f.r.length?`<table class="ftab"><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([q,z,t])=>`<tr><td class="q">${q}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note" style="margin-top:6px">${esc(f.n)}</div>`:''}<div class="src" style="margin-top:4px">Source: ${esc(f.s)}</div></div>`}
-function baseDate(job,tag,a){const L=a?.l||{};const b=pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job]);return b?addMo(b,MX_SHIFT):null}
+function baseDate(job,tag,a){if(isCon(job))return pISO(CONTRACTS.sites.find(x=>x.id===job)?.start);const L=a?.l||{};const b=pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job]);return b?addMo(b,MX_SHIFT):null}
 function mxItems(job,tags){const A=ACC[job];const out=[];const now=new Date();now.setHours(0,0,0,0);
   for(const tag of tags){const a=A[tag];if(!a)continue;const rec=RECS[keyFor(job,tag)];
     for(const id of a.m){const T=MXLIB.tasks[id];if(!T)continue;const last=rec?.mx?.[id];const ld=last?pISO(last.d):null;const b=ld||baseDate(job,tag,a);
@@ -353,28 +363,36 @@ function wireMx(job,redraw){const b=$('#shB');
 async function showMxUnit(job,tag){try{await loadAcc(job)}catch(e){toast('The maintenance list didn\'t load. Check the connection.');return}
   const draw=()=>{const L=mxItems(job,[tag]);openSheet(tag+' maintenance',(L.length?`<div class="mxl">${L.map(mxRow).join('')}</div>`:'<p>No scheduled maintenance for this unit.</p>')+`<p class="src">${esc(MXLIB.note)}</p>`);wireMx(job,draw)};draw()}
 let mxF='due',mxQ='';
-async function showMx(){const job=proj.jobId;try{await loadAcc(job)}catch(e){toast('The maintenance list didn\'t load. Check the connection.');return}
-  const tags=JOB.tags.map(t=>t.tag);
+let mxSite=null;
+async function showMx(site){if(!CONTRACTS)try{CONTRACTS=await getJson('contracts.json')}catch(e){}
+  const job=site||mxSite||proj.jobId;mxSite=job;try{await loadAcc(job)}catch(e){toast('The maintenance list didn\'t load. Check the connection.');return}
+  const tags=siteTags(job);const sites=[...JOBS.map(j=>[j.id,j.short]),...(CONTRACTS?.sites||[]).map(x=>[x.id,x.short])];
   const draw=()=>{const all=mxItems(job,tags);const n={over:0,soon:0,none:0};for(const x of all)if(x.st in n)n[x.st]++;
     const q=mxQ.trim().toLowerCase();let L=all.filter(x=>mxF==='all'||(mxF==='due'?x.st==='over'||x.st==='soon':x.st===mxF));
     if(q)L=L.filter(x=>(x.tag+' '+x.T.name+' '+(JD[job].map[x.tag]?.desc||'')).toLowerCase().includes(q));
     const hrs=L.filter(x=>x.st==='over'||x.st==='soon').reduce((s,x)=>s+x.T.min,0);
     const shown=L.slice(0,250);
-    openSheet('Maintenance · '+jobDef(job).short,`<div class="mxtop">
+    openSheet('Maintenance · '+siteName(job),`<div class="mxtop">
+      <div class="chips" id="mxSites">${sites.map(([k,l])=>`<button data-s="${k}" aria-pressed="${k===job}">${esc(l)}</button>`).join('')}</div>
+      ${isCon(job)?`<div class="note">${esc(CONTRACTS.sites.find(x=>x.id===job).note)}</div>`:''}
       <div class="mxsum"><span><b style="color:var(--bad)">${n.over}</b> overdue</span><span><b style="color:var(--chk)">${n.soon}</b> due in 30 days</span>${n.none?`<span><b>${n.none}</b> need a start date</span>`:''}${hrs?`<span>about <b>${Math.round(hrs/60)}</b> h of work shown</span>`:''}</div>
       <div class="chips" id="mxChips">${[['due','Overdue + next 30 days'],['over','Overdue'],['all','All'],['none','No start date']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${mxF===k}">${l}</button>`).join('')}</div>
       <input type="search" id="mxQ" placeholder="Search tag, type or task (e.g. AHU, filters, belts)" value="${esc(mxQ)}">
-      <label class="f" style="max-width:340px">Start date for units with no delivery date<input type="date" id="mxStart" value="${esc(MXS[job]||'')}"></label></div>
+      ${isCon(job)?'':`<label class="f" style="max-width:340px">Start date for units with no delivery date<input type="date" id="mxStart" value="${esc(MXS[job]||'')}"></label>`}</div>
       ${shown.length?`<div class="mxl">${shown.map(mxRow).join('')}</div>${L.length>shown.length?`<p class="src">Showing ${shown.length} of ${L.length}. Search to narrow it down.</p>`:''}`:'<p>Nothing in this view.</p>'}
-      <p class="src">${esc(MXLIB.note)} ${job==='725'?'Schedules start 3 months after the delivered date in the equipment log (or the required-onsite date if not delivered yet).':'Schedules start 3 months after the start date above until a task is marked done.'}</p>`);
+      <p class="src">${esc(MXLIB.note)} ${isCon(job)?'Schedules start on the contract start date.':job==='725'?'Schedules start 3 months after the delivered date in the equipment log (or the required-onsite date if not delivered yet).':'Schedules start 3 months after the start date above until a task is marked done.'}</p>`);
     wireMx(job,draw);
     $('#mxChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;mxF=b.dataset.f;draw()};
     const qi=$('#mxQ');qi.oninput=()=>{mxQ=qi.value;clearTimeout(qi.t);qi.t=setTimeout(()=>{draw();const q2=$('#mxQ');q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)},350)};
-    $('#mxStart').onchange=e=>{MXS[job]=e.target.value;store.set('pf-mxstart',MXS);draw();mxInfo()}};
+    $('#mxSites').onclick=e=>{const b=e.target.closest('[data-s]');if(b)showMx(b.dataset.s)};
+    if($('#mxStart'))$('#mxStart').onchange=e=>{MXS[job]=e.target.value;store.set('pf-mxstart',MXS);draw();mxInfo()}};
   draw()}
-$('#mxBtn').onclick=showMx;
+$('#mxBtn').onclick=()=>showMx(proj.jobId);
+{const q=new URLSearchParams(location.search).get('mx');if(q!==null)setTimeout(()=>showMx(q||proj.jobId),600)}
+/* technician picked on the hub page */
+{const hubTech=store.get('hub-tech','');if(hubTech&&proj.by!==hubTech){proj.by=hubTech;saveProj();$('#pBy').value=hubTech}}
 async function mxInfo(){const el=$('#mxInfo');if(!el||!JOB)return;try{await loadAcc(proj.jobId)}catch(e){return}
-  const all=mxItems(proj.jobId,JOB.tags.map(t=>t.tag));const o=all.filter(x=>x.st==='over').length,s=all.filter(x=>x.st==='soon').length;
+  const all=mxItems(proj.jobId,siteTags(proj.jobId));const o=all.filter(x=>x.st==='over').length,s=all.filter(x=>x.st==='soon').length;
   const nn=all.filter(x=>x.st==='none').length;el.textContent=o||s?`${o} overdue · ${s} due in the next 30 days`:nn===all.length&&nn?'Set a start date to build the schedule':'Nothing due in the next 30 days'}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4200)}
