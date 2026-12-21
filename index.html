@@ -319,7 +319,8 @@ async function showAcc(job,tag){let A;try{A=await loadAcc(job)}catch(e){toast('T
    <div class="src">Source: ${esc(a?.s||'not found')}</div>${log?'<h4 style="margin:6px 0 0">Equipment log</h4>'+log:''}
    <div class="acts"><button class="btn ghost" data-mxunit="${esc(tag)}">Maintenance for ${esc(tag)}</button></div>`);
   $('#shB').querySelector('[data-mxunit]').onclick=()=>showMxUnit(job,tag)}
-function baseDate(job,tag,a){const L=a?.l||{};return pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job])}
+const MX_SHIFT=3;/* months added to every maintenance start date */
+function baseDate(job,tag,a){const L=a?.l||{};const b=pISO(L.deliv)||pISO(L.onsite)||pISO(MXS[job]);return b?addMo(b,MX_SHIFT):null}
 function mxItems(job,tags){const A=ACC[job];const out=[];const now=new Date();now.setHours(0,0,0,0);
   for(const tag of tags){const a=A[tag];if(!a)continue;const rec=RECS[keyFor(job,tag)];
     for(const id of a.m){const T=MXLIB.tasks[id];if(!T)continue;const last=rec?.mx?.[id];const ld=last?pISO(last.d):null;const b=ld||baseDate(job,tag,a);
@@ -360,7 +361,7 @@ async function showMx(){const job=proj.jobId;try{await loadAcc(job)}catch(e){toa
       <input type="search" id="mxQ" placeholder="Search tag, type or task (e.g. AHU, filters, belts)" value="${esc(mxQ)}">
       <label class="f" style="max-width:340px">Start date for units with no delivery date<input type="date" id="mxStart" value="${esc(MXS[job]||'')}"></label></div>
       ${shown.length?`<div class="mxl">${shown.map(mxRow).join('')}</div>${L.length>shown.length?`<p class="src">Showing ${shown.length} of ${L.length}. Search to narrow it down.</p>`:''}`:'<p>Nothing in this view.</p>'}
-      <p class="src">${esc(MXLIB.note)} ${job==='725'?'Schedules start from the delivered date in the equipment log, or the required-onsite date if not delivered yet.':'Schedules start from the start date above until a task is marked done.'}</p>`);
+      <p class="src">${esc(MXLIB.note)} ${job==='725'?'Schedules start 3 months after the delivered date in the equipment log (or the required-onsite date if not delivered yet).':'Schedules start 3 months after the start date above until a task is marked done.'}</p>`);
     wireMx(job,draw);
     $('#mxChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;mxF=b.dataset.f;draw()};
     const qi=$('#mxQ');qi.oninput=()=>{mxQ=qi.value;clearTimeout(qi.t);qi.t=setTimeout(()=>{draw();const q2=$('#mxQ');q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)},350)};
