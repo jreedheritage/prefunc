@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>Maintenance · Heritage Mechanical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f1e8,#0e0e0e);--card:light-dark(#fff,#181818);--ink:light-dark(#141414,#f2efe8);--mute:light-dark(#5c5a55,#b3ada2);--line:light-dark(#d4cfc4,#3a3731);--tag:#141414;--gold:light-dark(#a8874f,#c9a96e);--bad:light-dark(#b91c1c,#ff8080);--warn:light-dark(#a16207,#facc15);--ok:light-dark(#1d6b3a,#79d9a2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,Arial,sans-serif}
+header{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:4px solid var(--gold);position:sticky;top:0;z-index:5}
+.bar{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar a{color:var(--gold);text-decoration:none;font-weight:600}
+h1{flex:1;margin:0;font:600 24px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.who{color:var(--gold);font-size:14px}
+main{max-width:900px;margin:0 auto;padding:14px 12px 60px}
+.sum{display:flex;gap:16px;flex-wrap:wrap;margin:4px 2px 12px;font-size:15px}.sum b{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:99px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--tag);color:#fff;border-color:var(--gold)}
+input[type=search]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%;background:var(--card);color:var(--ink);margin-bottom:12px}
+.list{display:grid;gap:8px}
+details.eq{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;overflow:hidden}
+details.eq.over{border-left-color:var(--bad)}details.eq.week{border-left-color:var(--warn)}details.eq.soon{border-left-color:var(--gold)}details.eq.none{border-left-color:var(--line)}
+details.eq>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;min-height:64px}
+details.eq>summary::-webkit-details-marker{display:none}
+.tg{font:600 21px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.02em}
+.ds{color:var(--mute);font-size:14px}
+.due{font-weight:700;text-align:right;white-space:nowrap}.due small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.over .due{color:var(--bad)}.week .due{color:var(--warn)}.ok .due,.soon .due{color:var(--ok)}
+.body{padding:0 14px 14px;display:grid;gap:12px}
+.task{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.task h3{margin:0;font-size:17px;display:flex;justify-content:space-between;gap:10px}
+.task h3 span{white-space:nowrap;font-size:15px}
+.task .meta{color:var(--mute);font-size:14px;margin:2px 0 6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.cols{grid-template-columns:1fr}}
+h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+ol,ul{margin:0;padding-left:20px}li{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mute);text-transform:uppercase}td.q{font-weight:700;color:var(--gold);width:40px;text-align:center}
+.note{background:color-mix(in srgb,var(--gold) 14%,transparent);border-left:3px solid var(--gold);padding:7px 10px;border-radius:6px;font-size:14px}
+.done{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:8px}.done label{display:grid;font-size:12px;color:var(--mute);gap:2px}
+.done input{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.btn{font:600 15px Barlow,Arial,sans-serif;border-radius:10px;padding:10px 16px;border:1px solid var(--gold);background:var(--tag);color:#fff;cursor:pointer}
+.src{color:var(--mute);font-size:12px}
+.more{display:block;margin:14px auto;background:none;color:var(--ink);border-color:var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;z-index:9}
+@keyframes fR{0%,100%{background:var(--tag);color:#fff}50%{background:#b91c1c;color:#fff}}@keyframes fY{0%,100%{background:var(--tag);color:#fff}50%{background:#eab308;color:#141414}}
+.jobh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px;padding:12px 14px;border-radius:12px;background:var(--tag);color:#fff;border-bottom:4px solid var(--gold);cursor:pointer}
+.jobh b{font:600 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.03em}.jobh span{font-size:14px}
+.jobh.over,.chips button.over{animation:fR 1.2s infinite}.jobh.week,.chips button.week{animation:fY 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.jobh.over,.chips button.over{animation:none;background:#b91c1c}.jobh.week,.chips button.week{animation:none;background:#eab308;color:#141414}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="bar"><a href="../hub/">‹ Home</a><h1>Maintenance</h1><span class="who" id="who"></span></div></header>
+<main>
+  <div class="sum" id="sum">Loading…</div>
+  <div class="chips" id="sites"></div>
+  <div class="chips" id="flt"></div>
+  <input type="search" id="q" placeholder="Search tag, equipment or task (e.g. AHU-2, filters, pumps)">
+  <div class="list" id="list"></div>
+  <button class="btn more" id="more" hidden>Show more</button>
+  <p class="src" id="foot"></p>
+</main>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pISO=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(x||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fUS=d=>d?(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2):'';
+const addMo=(d,n)=>{const x=new Date(d);const day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+n);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+const fMin=m=>m>=60?(m%60?Math.floor(m/60)+' h '+m%60+' min':m/60+' h'):m+' min';
+const every=n=>n===1?'Every month':n===12?'Every year':n===24?'Every 2 years':'Every '+n+' months';
+const J=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
+const tech=get('hub-tech','')||get('pf-project',{}).by||'';$('#who').textContent=tech;
+let LIB,SITES=[],EQ=[],site=new URLSearchParams(location.search).get('site')||'all',flt='due',q='',shown=60;
+const SHIFT=3;/* months added to job start dates (contracts start on the contract date) */
+async function load(){
+  const [lib,a725,i725,anova,inova,con]=await Promise.all([J('../maint.json'),J('../job725/acc.json'),J('../job725/index.json'),J('../nova/acc.json'),J('../nova/index.json'),J('../contracts.json')]);
+  LIB=lib;const MXS=get('pf-mxstart',{});
+  const add=(id,name,acc,desc,base)=>{SITES.push([id,name]);for(const [tag,a] of Object.entries(acc))if(a.m.length)EQ.push({site:id,sname:name,tag,desc:desc[tag]||{},a,base:base(a)})};
+  const dm=ix=>Object.fromEntries(ix.tags.map(t=>[t.tag,{d:t.desc,loc:t.loc}]));
+  const sh=b=>b?addMo(b,SHIFT):null;
+  add('725','725 12th Street',a725,dm(i725),a=>sh(pISO(a.l?.deliv)||pISO(a.l?.onsite)||pISO(MXS['725'])));
+  add('nova','NOVA',anova,dm(inova),()=>sh(pISO(MXS.nova)));
+  for(const st of con.sites){const acc={},desc={};for(const e of st.equip){acc[e.tag]={s:st.src,i:[['1',[e.desc,e.make,e.model].filter(Boolean).join(' · ')]],m:e.m};desc[e.tag]={d:e.desc,loc:st.name}}add(st.id,st.short,acc,desc,()=>pISO(st.start))}
+  $('#foot').textContent=lib.note+' Job schedules start 3 months after delivery (725) or the NOVA start date; contracts start on the contract date. Marked-done dates sync to the team when you tap Sync with team in the CX app.';
+  calc();draw()}
+const keyOf=e=>(e.site==='725'?'job/':e.site+'/')+e.tag;
+function calc(){const R=get('pf2-recs',{});const now=new Date();now.setHours(0,0,0,0);
+  for(const e of EQ){const rec=R[keyOf(e)];e.tasks=e.a.m.map(id=>{const T=LIB.tasks[id];if(!T)return null;const last=rec?.mx?.[id];const b=pISO(last?.d)||e.base;const due=b?addMo(b,T.every):null;const days=due?Math.round((due-now)/864e5):null;
+      return {id,T,last,due,days,st:days==null?'none':days<0?'over':days<=7?'week':days<=30?'soon':'ok'}}).filter(Boolean).sort((x,y)=>(x.due??Infinity)-(y.due??Infinity));
+    const f=e.tasks[0];e.due=f?.due||null;e.days=f?.days??null;e.st=f?.st||'none';e.n=e.tasks.filter(t=>t.st==='over'||t.st==='week').length}}
+function draw(){
+  const sst=id=>{const E=EQ.filter(e=>id==='all'||e.site===id);return E.some(e=>e.tasks.some(t=>t.st==='over'))?'over':E.some(e=>e.tasks.some(t=>t.st==='week'))?'week':''};
+  $('#sites').innerHTML=[['all','All jobs'],...SITES].map(([k,l])=>`<button data-s="${k}" aria-pressed="${k===site}" class="${sst(k)}">${esc(l)}</button>`).join('');
+  $('#flt').innerHTML=[['due','Overdue + this month'],['over','Overdue'],['week','Due this week'],['all','All equipment']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===flt}">${l}</button>`).join('');
+  let L=EQ.filter(e=>site==='all'||e.site===site);
+  const c={over:0,week:0,soon:0,none:0};for(const e of L)for(const t of e.tasks)if(t.st in c)c[t.st]++;
+  $('#sum').innerHTML=`<span><b style="color:var(--bad)">${c.over}</b> tasks overdue</span><span><b style="color:var(--warn)">${c.week}</b> due this week</span><span><b>${c.soon}</b> later this month</span>${c.none?`<span><b>${c.none}</b> waiting on a start date</span>`:''}`;
+  if(flt==='due')L=L.filter(e=>e.st==='over'||e.st==='week'||e.st==='soon');else if(flt!=='all')L=L.filter(e=>e.tasks.some(t=>t.st===flt));
+  const qq=q.trim().toLowerCase();if(qq)L=L.filter(e=>(e.tag+' '+(e.desc.d||'')+' '+e.sname+' '+e.tasks.map(t=>t.T.name).join(' ')).toLowerCase().includes(qq));
+  L.sort((x,y)=>(x.due??Infinity)-(y.due??Infinity)||x.tag.localeCompare(y.tag,undefined,{numeric:true}));
+  const open=new Set([...document.querySelectorAll('details.eq[open]')].map(d=>d.dataset.k));
+  const row=e=>{const k=keyOf(e);return `<details class="eq ${e.st}" data-k="${esc(k)}"${open.has(k)?' open':''}><summary><span><span class="tg">${esc(e.tag)}</span><br><span class="ds">${esc([titleCase(e.desc.d),e.desc.loc,site==='all'?e.sname:''].filter(Boolean).join(' · '))}</span></span>
+    <span class="due">${e.st==='none'?'No start date':(e.st==='over'?'Overdue ':'Due ')+fUS(e.due)}<small>${e.tasks.length} task${e.tasks.length===1?'':'s'}${e.n?` · ${e.n} need attention`:''}</small></span></summary>${open.has(k)?body(e):''}</details>`};
+  let html='',more=false;
+  for(const [id,name] of SITES){if(site!=='all'&&site!==id)continue;const G=L.filter(e=>e.site===id);
+    const all=EQ.filter(e=>e.site===id);const o=all.reduce((n,e)=>n+e.tasks.filter(t=>t.st==='over').length,0),w=all.reduce((n,e)=>n+e.tasks.filter(t=>t.st==='week').length,0);
+    html+=`<div class="jobh ${o?'over':w?'week':''}" data-s="${id}"><b>${esc(name)}</b><span>${o?o+' overdue':''}${o&&w?' · ':''}${w?w+' due this week':''}${!o&&!w?'Nothing overdue or due this week':''}</span></div>`;
+    html+=G.length?G.slice(0,shown).map(row).join(''):'<p class="ds" style="margin:4px 4px 0">Nothing in this view.</p>';if(G.length>shown)more=true}
+  $('#list').innerHTML=html;
+  $('#more').hidden=!more;$('#more').textContent='Show more'}
+const titleCase=s=>String(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+function body(e){const f=e.a.f;
+  const filt=f?`<div><h4>Filters</h4>${f.r.length?`<table><tr><th>Qty</th><th>Size</th><th>Type</th></tr>${f.r.map(([n,z,t])=>`<tr><td class="q">${n}</td><td><b>${esc(z)}</b></td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}${f.n?`<div class="note">${esc(f.n)}</div>`:''}</div>`:'';
+  return `<div class="body">${filt}${e.tasks.map(t=>`<div class="task"><h3>${esc(t.T.name)}<span class="${t.st}" style="color:${t.st==='over'?'var(--bad)':t.st==='week'?'var(--warn)':'var(--ok)'}">${t.st==='none'?'No start date':(t.st==='over'?'Overdue ':'Due ')+fUS(t.due)}</span></h3>
+    <div class="meta">${every(t.T.every)} · about ${fMin(t.T.min)}${t.last?` · last done ${fUS(pISO(t.last.d))}${t.last.by?' by '+esc(t.last.by):''}`:''}</div>
+    <div class="cols"><div><h4>Tools</h4><ul>${t.T.tools.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Materials</h4>${t.T.supplies.length||(t.id==='filt'&&f)?`<ul>${t.id==='filt'&&f&&f.r.length?f.r.map(([n,z])=>`<li>${n} × ${esc(z)} filter${n>1?'s':''}</li>`).join(''):''}${t.T.supplies.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="ds">None</p>'}</div></div>
+    <h4>How to do it</h4><ol>${t.T.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    ${t.last?.n?`<div class="note">Last note: ${esc(t.last.n)}</div>`:''}
+    <div class="done" data-t="${t.id}"><label>Date done<input type="date" value="${iso(new Date())}" data-d></label><label>By<input type="text" value="${esc(tech)}" size="10" data-by></label><label style="flex:1;min-width:160px">Note<input type="text" placeholder="Optional" data-n></label><button class="btn" data-done>Mark done</button></div></div>`).join('')}
+    <details><summary class="ds">Accessories (from the submittal)</summary><ul>${e.a.i.map(([n,x])=>`<li>${n?esc(n)+' × ':''}${esc(x)}</li>`).join('')}</ul><p class="src">${esc(e.a.s)}</p></details></div>`}
+$('#list').addEventListener('toggle',ev=>{const d=ev.target;if(!d.matches('details.eq')||!d.open||d.querySelector('.body'))return;const e=EQ.find(x=>keyOf(x)===d.dataset.k);d.insertAdjacentHTML('beforeend',body(e))},true);
+$('#list').addEventListener('click',ev=>{if(!ev.target.matches('[data-done]'))return;const box=ev.target.closest('.done');const d=box.closest('details.eq');const e=EQ.find(x=>keyOf(x)===d.dataset.k);const id=box.dataset.t;
+  const dt=box.querySelector('[data-d]').value;if(!pISO(dt)){toast('Pick the date it was done.');return}
+  const v={d:dt,by:box.querySelector('[data-by]').value.trim(),n:box.querySelector('[data-n]').value.trim(),at:Date.now()};
+  const R=get('pf2-recs',{});const k=keyOf(e);const r=R[k]||{key:k,src:{kind:'job',job:e.site,tag:e.tag},tag:e.tag,head:{},ht:{},vals:{},ft:{},check:[],ph:[],updatedAt:0};
+  r.mx=Object.assign({},r.mx||{},{[id]:v});r.updatedAt=Math.max(r.updatedAt||0,v.at);R[k]=r;set('pf2-recs',R);
+  toast(`${e.tag}: ${LIB.tasks[id].name} marked done.`);calc();draw()});
+$('#list').addEventListener('click',ev=>{const h=ev.target.closest('.jobh');if(h){site=site===h.dataset.s?'all':h.dataset.s;shown=60;draw();scrollTo(0,0)}});
+$('#sites').onclick=ev=>{const b=ev.target.closest('[data-s]');if(b){site=b.dataset.s;shown=60;draw()}};
+$('#flt').onclick=ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;shown=60;draw()}};
+$('#q').oninput=ev=>{q=ev.target.value;shown=60;clearTimeout(draw.t);draw.t=setTimeout(draw,250)};
+$('#more').onclick=()=>{shown+=100;draw()};
+load().catch(()=>{$('#sum').textContent='The maintenance list didn\'t load. Check the connection and reload.'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+</script>
+</body>
+</html>

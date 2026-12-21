@@ -390,7 +390,7 @@ async function showMx(site){if(!CONTRACTS)try{CONTRACTS=await getJson('contracts
     $('#mxSites').onclick=e=>{const b=e.target.closest('[data-s]');if(b)showMx(b.dataset.s)};
     if($('#mxStart'))$('#mxStart').onchange=e=>{MXS[job]=e.target.value;store.set('pf-mxstart',MXS);draw();mxInfo()}};
   draw()}
-$('#mxBtn').onclick=()=>showMx(proj.jobId);
+$('#mxBtn').onclick=()=>{location.href='maint/?site='+encodeURIComponent(proj.jobId)};
 {const q=new URLSearchParams(location.search).get('mx');if(q!==null)setTimeout(()=>showMx(q||proj.jobId),600)}
 /* technician picked on the hub page */
 {const hubTech=store.get('hub-tech','');if(hubTech&&proj.by!==hubTech){proj.by=hubTech;saveProj();$('#pBy').value=hubTech}}
