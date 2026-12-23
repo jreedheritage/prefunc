@@ -865,7 +865,7 @@ async function syncNow(){
   if(syncing)return;if(!SY.repo||!SY.token){$('#syncPanel').hidden=false;$('#sRepo').focus();return}
   if(!navigator.onLine){toast('No connection. Your work is saved on this iPad; sync when you\'re back online.');return}
   syncing=true;const btn=$('#syncBtn');btn.classList.add('busy');$('#syncLbl').textContent='Syncing…';
-  flushSave();let pulled=0,sent=0;phSent=0;
+  flushSave();let pulled=0,sent=0;phSent=0;let bkKeys=[],bkPh=[];const bkSince=SY.last||0;
   try{
     if(!SY.branch){const info=await gh('');SY.branch=info.default_branch||'main'}
     for(let attempt=0;attempt<4;attempt++){
@@ -894,9 +894,9 @@ async function syncNow(){
       catch(e){if(e.status===422&&attempt<3)continue;throw e}
       for(const [p,[sha,h]] of Object.entries(newHash)){SY.seen[p]=sha;SY.hash[p]=h}
       for(const x of phOut)SY.up[x[1]]=1;
-      sent=out.length;phSent=phOut.length;saveSY();break}
+      sent=out.length;phSent=phOut.length;saveSY();bkKeys=out;bkPh=phOut.map(x=>x[1]);break}
     SY.last=Date.now();saveSY();
-    cxPush();
+    cxPush();cxBackup(bkKeys,bkPh,bkSince);
     toast(pulled||sent||phSent?`Synced: ${pulled} unit${pulled===1?'':'s'} updated from the team, ${sent} sent${phSent?`, ${phSent} photo${phSent===1?'':'s'} uploaded`:''}`:'Synced. Everything is up to date.');
     if(pType.value)pType.dispatchEvent(new Event('change'));
   }catch(e){
@@ -921,6 +921,26 @@ async function cxPush(){let url='';try{url=JSON.parse(localStorage.getItem('st-m
         ft:rec?.lsft?.ft??'',notes:(rec?.notes||'').slice(0,1000)})}}
   try{const r=await fetch(url,{method:'POST',body:JSON.stringify({op:'cx',rows})});const j=await r.json();if(j.ok)store.set('pf-cxlog',Date.now())}catch(e){}}
 window.cxPush=cxPush;
+
+/* ---------- Backup email: every sync, the units this iPad sent go to the CX backup inbox (through the ticket app's send link) ---------- */
+function bkQueue(){try{return JSON.parse(localStorage.getItem('pf-bkq')||'[]')}catch(e){return[]}}
+async function cxBackup(keys,phIds,since){
+  const q=bkQueue();if(keys.length||phIds.length)q.push({keys,ph:phIds,since,at:Date.now(),by:proj.by||''});
+  if(!q.length)return;localStorage.setItem('pf-bkq',JSON.stringify(q.slice(-50)));
+  let url='';try{url=JSON.parse(localStorage.getItem('st-mail')||'""')}catch(e){}
+  if(!/^https:\/\/script\.google\.com\/(a\/)?macros\/([\w.-]+\/)?s\/[\w-]+\/exec$/.test(url||''))return;
+  const ks=[...new Set(q.flatMap(x=>x.keys))],ids=new Set(q.flatMap(x=>x.ph||[])),from=Math.min(...q.map(x=>x.since||0));
+  const recs={},units=[],photos=[];let bytes=0;
+  for(const k of ks){const r=RECS[k];if(!r)continue;recs[k]=r;const [job,tag]=[k.split('/')[0],r.tag||k.split('/').pop()];
+    const jn=(JOBS.find(j=>keyFor(j.id,tag)===k)||{}).short||job;
+    const ch=[];for(const [f,t] of Object.entries(r.ft||{}))if(t>from&&t>1){const l=(r.lab||{})[f]||[];ch.push([l[0]||'',l[1]||f,(r.vals[f]||[]).join(' / '),l[2]||''])}
+    const mx=Object.entries(r.mx||{}).filter(([,v])=>(v.at||0)>from).map(([id,v])=>[MXLIB?.tasks?.[id]?.name||id,v.d,v.by,v.n||'']);
+    const acc=Object.values(r.acc||{}).reduce((n,v)=>n+((v.r?.at||0)>from)+((v.i?.at||0)>from),0);
+    const p=r.prog||[0,0];units.push({job:jn,tag,by:r.updatedBy||'',pct:p[1]?Math.round(p[0]/p[1]*100):0,ch,notes:(r.nt||0)>from?r.notes||'':'',mx,acc,ft:(r.lsft?.at||0)>from?r.lsft.ft:''});
+    for(const ph of r.ph||[]){if(ph.x||!ids.has(ph.id))continue;const b=await idbGet(ph.id);if(!b||bytes+b.size>15e6)continue;bytes+=b.size;photos.push({name:tag+'_'+ph.id+'.jpg',data:await blobB64(b)})}}
+  try{const r=await fetch(url,{method:'POST',body:JSON.stringify({op:'cxbackup',by:proj.by||'',units,photos,json:JSON.stringify(recs)})});const j=await r.json();
+    if(j.ok)localStorage.setItem('pf-bkq',JSON.stringify(bkQueue().filter(x=>x.at>Math.max(...q.map(y=>y.at)))))}catch(e){}}
+window.cxBackup=cxBackup;
 
 $('#syncSet').onclick=()=>{const p=$('#syncPanel');p.hidden=!p.hidden;$('#sRepo').value=SY.repo;$('#sTok').value=SY.token?'••••••••':''};
 $('#sCancel').onclick=()=>{$('#syncPanel').hidden=true};
